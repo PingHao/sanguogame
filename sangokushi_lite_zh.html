@@ -319,7 +319,7 @@ const b=[Math.min(it.w,110-x.war),Math.min(it.i,110-x.int),Math.min(it.p,110-x.p
 function takeItem(x){const n=itemOf(O.indexOf(x));if(!n)return;const s=TR[n];x.war-=s.b[0];x.int-=s.b[1];x.pol-=s.b[2];s.h=-1;s.b=[0,0,0]}
 function dropItem(x){const n=itemOf(O.indexOf(x));if(!n)return;const s=TR[n];s.h=-1;s.f=-1;s.c=x.c;s.b=[0,0,0];log(`🏺 「${n}」掉落在${C[x.c]?C[x.c].n:'戰場'}，等待有緣人探索發現。`,true)}
 function syncItem(x){const n=itemOf(O.indexOf(x));if(n)TR[n].f=x.o}
-function newQuest(){if(me<0)return null;const types=[];const foe=C.filter(c=>c.o!==me);if(foe.length)types.push('cap');const nc=C.filter(c=>c.o===me).length;if(nc<10)types.push('cities');types.push('troops','officers');
+function newQuest(){if(me<0)return null;const types=[];const foe=C.filter(c=>c.o!==me);if(foe.length)types.push('cap');const nc=C.filter(c=>c.o===me).length;if(nc<C.length)types.push('cities');types.push('troops','officers');
 const others=FALL.filter(f=>f!==me&&alive(f)&&dip(me,f).s!==2);if(others.length)types.push('ally');const k=rnd(types);let q=null;
 if(k==='cap'){const t=rnd(foe);q={kind:k,target:t.id,dl:turn+6,reward:600,txt:`攻下${t.n}`}}
 else if(k==='cities'){q={kind:k,need:nc+1,dl:turn+12,reward:500,txt:`城池達到 ${nc+1} 座`}}
@@ -414,15 +414,31 @@ const a=ls.get(AKEY);if(a){try{const d=JSON.parse(a);h+=`<hr>偵測到自動存�
 document.getElementById('info').innerHTML=h;inMenu=true;panelApply()}
 function toMenu(){closeModal();C=null;O=null;sel=null;pend=null;over=false;document.getElementById('map').innerHTML='';document.getElementById('date').textContent='';menu()}
 function start(f){initGame(f,parseInt(document.getElementById('sc').value),document.getElementById('df').value);assignModes();document.getElementById('log').innerHTML='';
-log(`【${SC[sc].n}／${CFG.diff[diff].n}】目標：統一天下，佔領全部10座城池。你是「${F[f].n}」。`);if(SCEN[sc]&&SCEN[sc].intro)log('📜 '+SCEN[sc].intro);newQuest();
+log(`【${SC[sc].n}／${CFG.diff[diff].n}】目標：統一天下，佔領全部${C.length}座城池。你是「${F[f].n}」。`);if(SCEN[sc]&&SCEN[sc].intro)log('📜 '+SCEN[sc].intro);newQuest();
 chronicle(`${SC[sc].n}——${F[f].n}建旗立業，志在天下。`);CTRL={0:'ai',1:'ai',2:'ai',3:'ai'};CTRL[f]='human';INBOX={0:[],1:[],2:[],3:[]};
 showModal(`<h3>🎬 ${SC[sc].n}</h3><video src="img/opening.mp4" autoplay muted playsinline loop style="width:100%;max-width:520px;border-radius:10px;border:1px solid #c9a86a" onerror="this.outerHTML='<img src=\'img/map_bg.jpg\' style=\'width:100%;max-width:520px;border-radius:10px;border:1px solid #c9a86a\'>'"></video><div style="max-width:520px;line-height:1.95;font-size:15.5px;margin-top:8px">${PRO[sc]}</div>${litCard('open'+sc)}<br><button onclick="closeModal()">⚔ 開戰</button>`);
 if(typeof Image!=='undefined')['img/event_guandu.jpg','img/event_chibi.jpg'].forEach(u=>{const im=new Image();im.src=u});
 turnStart=snapshot();draw();show();autoSave()}
+function procMapSVG(mp){let h='<rect x="0" y="0" width="500" height="450" fill="rgba(216,198,152,.22)"/>';
+(mp.forests||[]).forEach(p=>{h+=`<g fill="rgba(70,95,55,.45)"><circle cx="${p[0]}" cy="${p[1]}" r="7"/><circle cx="${p[0]+9}" cy="${p[1]+4}" r="5.5"/><circle cx="${p[0]-8}" cy="${p[1]+5}" r="5"/></g>`});
+(mp.rivers||[]).forEach(r=>{const d=r.map((p,i)=>(i?'L':'M')+p[0]+' '+p[1]).join(' ');h+=`<path d="${d}" stroke="rgba(96,138,168,.8)" stroke-width="7" fill="none" stroke-linecap="round"/><path d="${d}" stroke="rgba(170,202,226,.75)" stroke-width="2.6" fill="none" stroke-linecap="round"/>`});
+(mp.mountains||[]).forEach(p=>{h+=`<text x="${p[0]}" y="${p[1]}" font-size="21" fill="rgba(105,88,60,.7)" text-anchor="middle">▲</text><text x="${p[0]+13}" y="${p[1]+7}" font-size="15" fill="rgba(105,88,60,.55)" text-anchor="middle">▲</text>`});
+return h}
+function placeOfficers(SN){if(!SN)return;const byName={};C.forEach(c=>byName[c.n]=c.id);const ov=SN.offs||{};
+O.forEach(x=>{const v=ov[x.n];
+if(v==='dead'){x.dead=true;x.o=-2;x.c=-1;return}
+if(v){x.o=v[0];const ci=byName[v[1]];x.c=ci!==undefined?ci:-1;if(v[0]<0)x.found=true;return}
+const ce=CN[x.c];if(!ce)return;const cn=ce[0];
+if(byName[cn]!==undefined){x.c=byName[cn];return}
+let best=-1,bd=1e18;C.forEach(c=>{const d=(c.x-ce[1])*(c.x-ce[1])+(c.y-ce[2])*(c.y-ce[2]);if(d<bd){bd=d;best=c.id}});x.c=best})}
 function initGame(f,s,df){me=f;sc=s;diff=df;const S=SC[s],st=CFG.start;year=S.y;month=S.m;over=false;sel=null;pend=null;atkUI=null;trUI=null;panelOpen=false;inMenu=false;AR=[];DL=[];EVQ=[];D={};lord=[0,5,10];turn=0;wind=0;weather='晴';TECH={0:[0,0,0,0],1:[0,0,0,0],2:[0,0,0,0],3:[0,0,0,0]};RDQ=[];rainNext=false;F[3].n='自立';SCH={0:0,1:0,2:0,3:0};MODE={0:'mil',1:'mil',2:'mil',3:'mil'};MODE_CD={0:0,1:0,2:0,3:0};MODT={0:[],1:[],2:[],3:[]};MODQ=[];dipLeft=CFG.dipPerMonth;customUsed=false;DIPB={0:CFG.dipPerMonth,1:CFG.dipPerMonth,2:CFG.dipPerMonth,3:CFG.dipPerMonth};if(f<0)CTRL={0:'ai',1:'ai',2:'ai',3:'ai'};propAt={};autopilot=false;flash={};arrows=[];
-C=CN.map((c,i)=>({id:i,n:c[0],x:c[1],y:c[2],terr:c[3],unit:UNIT0[c[3]],o:S.own[i],gold:st.gold,food:st.food,troops:st.troops,farm:st.farm,com:st.com,order:st.order,mor:70,adj:[],auto:false}));
-E.forEach(([a,b])=>{C[a].adj.push(b);C[b].adj.push(a)});C.forEach(c=>{c.troops=Math.round(c.troops*S.mul[c.o]);c.gold=Math.round(c.gold*S.mul[c.o])});
-O=ROSTER.map(mkO);fixOfficers();ensureLords();TR=freshTR();quest=null;chron=[];
+const SN=SCEN[s]||{};
+if(SN.cities&&SN.cities.length){const byName={};C=SN.cities.map((c,i)=>{byName[c.n]=i;return{id:i,n:c.n,x:c.x,y:c.y,terr:c.terr,unit:UNIT0[c.terr],o:c.o,gold:st.gold,food:st.food,troops:st.troops,farm:st.farm,com:st.com,order:st.order,mor:70,adj:[],auto:false}});
+(SN.roads||[]).forEach(([a,b])=>{const ia=byName[a],ib=byName[b];if(ia!==undefined&&ib!==undefined){C[ia].adj.push(ib);C[ib].adj.push(ia)}})}
+else{C=CN.map((c,i)=>({id:i,n:c[0],x:c[1],y:c[2],terr:c[3],unit:UNIT0[c[3]],o:S.own[i],gold:st.gold,food:st.food,troops:st.troops,farm:st.farm,com:st.com,order:st.order,mor:70,adj:[],auto:false}));
+E.forEach(([a,b])=>{C[a].adj.push(b);C[b].adj.push(a)})}
+C.forEach(c=>{c.troops=Math.round(c.troops*S.mul[c.o]);c.gold=Math.round(c.gold*S.mul[c.o])});
+O=ROSTER.map(mkO);placeOfficers(SN);fixOfficers();ensureLords();TR=freshTR();quest=null;chron=[];
 TREASURES.forEach(tr=>{if(!tr.hero)return;const x=O.find(y=>y.n===tr.hero&&!y.dead);if(x)giveItem(tr.n,x)})}
 const SEASON=['冬','春','春','春','夏','夏','夏','秋','秋','秋','冬','冬'];
 const SEAGRAD={'春':'radial-gradient(420px 300px at 55% 40%,#49663f,#2e4630 75%)','夏':'radial-gradient(420px 300px at 55% 40%,#3d5c33,#22351d 75%)','秋':'radial-gradient(420px 300px at 55% 40%,#5f5230,#38301d 75%)','冬':'radial-gradient(420px 300px at 55% 40%,#5d6d75,#333f45 75%)'};
@@ -484,7 +500,7 @@ return '<g>'+g+'</g>'}
 
 
 function draw(){if(quiet||!C)return;const s=document.getElementById('map');s.style.background='#33402c';let h='';
-h+='<image href="img/map_bg.jpg" x="0" y="0" width="500" height="450" preserveAspectRatio="none"/>';
+const _mp=SCEN[sc]&&SCEN[sc].map;if(_mp&&_mp.bg==='proc')h+=procMapSVG(_mp);else h+='<image href="img/map_bg.jpg" x="0" y="0" width="500" height="450" preserveAspectRatio="none"/>';
 h+='<rect x="0" y="0" width="500" height="450" fill="#0a1420" opacity=".14"/>';
 const seasonTint={'春':'','夏':'','秋':'<rect x="0" y="0" width="500" height="450" fill="#d98a2b" opacity=".07"/>','冬':'<rect x="0" y="0" width="500" height="450" fill="#cfe4ff" opacity=".10"/>'};
 h+=seasonTint[SEASON[month-1]]||'';
@@ -1402,7 +1418,7 @@ function applyParams(){document.querySelectorAll('#mbox [data-p]').forEach(el=>{
 CFG.battle.rounds=Math.max(1,Math.round(CFG.battle.rounds));CFG.econ.upkeep=Math.max(1,CFG.econ.upkeep);saveParams();log('⚙ 參數已套用並儲存。');closeModal()}
 function resetParams(){if(!confirm('把所有參數還原為預設值？'))return;mergeCfg(CFG,JSON.parse(CFG0));JSON.parse(MUL0).forEach((m,i)=>SC[i].mul=m);ls.set('sgs_cfg','');log('⚙ 參數已還原為預設值。');openParams()}
 function openHelp(){showModal(`<h3>📖 玩法說明</h3><div style="max-width:520px;line-height:1.6">
-<b>目標：</b>佔領全部10座城池。每次按「結束回合」＝1個月，電腦隨後行動。<br>
+<b>目標：</b>佔領全部城池。每次按「結束回合」＝1個月，電腦隨後行動。<br>
 <b>武將：</b>每位武將每月一個行動（內政、探索、登用、出征、計略等），點城池後在武將卡上按按鈕。<br>
 <b>發展：</b>7月收金、10月收糧；兵多會吃糧；民心低會民變。<br>
 <b>人才：</b>「探索」發現在野武將 → 「登用」招攬（花金，看政治與對方忠誠）。<br>
