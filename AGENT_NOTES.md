@@ -187,3 +187,18 @@
 - **v13.9 道路自然化（Ping 评黄线「连续太不自然」）**：道路改 `roadPath()` 二次贝塞尔弯曲（每边固定弯曲量），两端按城池档位宽度收进城门处不再直插城心；样式改土路：宽幅低透明棕色路基 + 浅黄虚线路面，去掉黑色硬描边。
 - **v14 士氣＋距離行軍（Ping 提出）**：新增城池士氣 `c.mor`（0–100，初始 70）：戰鬥攻守雙方按士氣縮放（係數 0.72+士氣×0.0056，士氣 50≈1.0、100≈1.28）；駐軍士氣每月向「55+民心×0.3（缺糧 −15）」漂移 ±3；戰敗城 −8、破城後新守軍 45、敗退方 −5。新指令「訓練」（金 80，武將操練 +10+武/6，AI 民心≥60 且士氣<50 時也會訓練）。距離：`edgeMonths` 按地圖直線距離（≈100px/月）計相鄰路程，`pathLen` 改 Dijkstra 加權（武將移動同步受益）；出征若路程 ≥2 個月改為行軍部隊 `AR`（出發即扣兵糧、將領 `o.army` 旗標不可用、每月 −5 士氣、地圖上有「軍」標記與剩餘月數，抵達才開戰；途中停戰折返、目標已歸我方則會合、主將全滅或後方盡失則潰散）。存檔 v5 增量（AR 入檔、舊檔 mor 補 70）。**順帶修復 v13.6 遺留 bug**：「繁榮」`c.pro` 從未有定義（實際對局所有城永遠是最小城圖）——改為 `proOf(c)=(農業+商業+民心)/3` 派生，發展城池真的會長大。
 - **v14.1 審查修復（Ping 要求 review）**：① 行軍武將不再中途叛逃（desertion 加 `!x.army`，抵達名單加 `x.o===ar.f` 過濾）；② 士氣 0 不再被 `||70` 誤讀（battle 攻方與敗退方兩處）；③ 士氣漂移達標時不再誤降（sign+min 步進）；④ 戰報顯示雙方士氣；⑤ **輸送改運輸隊 DL**（按 pathLen 月數押運、地圖「運」標記、入存檔/復原/新局重置）——審查抓到記錄字面量 `f` 鍵衝突（糧食被勢力編號覆蓋，到貨只 +0/1/2 糧），已改名 `fd/fac` 並加 `from/tot`；目的地易主時改道最近我方城（優先出發城），無路可退才散失；⑥ `factionFall` 補 `delete x.army`、`fixOfficers` 豁免 army 且清掃孤兒 army 旗標（編輯器/讀檔路徑）；⑦ selfCheck 補驗 `mor`、restore 過濾畸形 AR/DL 條目；⑧ AI 出征評估納入雙方士氣（攻方按抵達時衰減士氣）。
+
+## v15（2026-11-27）— 大版本：围城/野战/成长/抉择 + 特技/法术/培养/研发/相性/俘虏/自立
+- 已有（本版前半）：`mor` 士气 + 訓練令、行军军队 AR（按路程月数、士气衰减）、成长系统（BIRTH/ageOf/gainXP、1 月老化与病逝）、事件抉择 EVQ（蝗災/瘟疫/旱災/商隊/流民）。
+- 围城断糧：launch(mode=1) 远途先行军、抵达后变围城营 `ar.sg`（ret=补给城）；monthly 的 AR filter 分流 siegeTick（城粮按兵数耗、城/营士气月减、断粮啃兵、城可夜袭 sortie、邻城可 intercept 拦截、投降 surrenderCity 走 captureOfficers）。野战统一走 fieldBattle()，胜负只决定去留、伤亡按比例——拦截/破围/解围都用它，不要再写第二套战斗公式。
+- 阵型 FORM/formMul：攻防乘数，巧變放大加成；launch/出征弹窗/AI 共用参数 mode/form。
+- 特技 TRAIT2（mkO 里覆盖 ON 的旧特技列）：约 45 个三国杀式特技，钩子分散在 battle/计谋/外交/经济/gainXP——加新特技先 grep 同类钩子。相性 AFFIN（名将→旧主）+ 羁绊 BOND/bondPartner：策反/劝降/叛逃都要查这两者。
+- 俘虏：`x.cap=俘获方势力, x.capT`；offs/fixOfficers/ensureLords/selfCheck/脱队检查全部排除 cap；captureOfficers 统一处理城破（君主被俘走 succession，不要用 lordLost——那是阵亡文案）；monthly 里俘虏块处理逃跑/AI 劝降释放；玩家在城池面板 capAct。
+- 自立：势力槽位 3（F[3]，名字在自立时改 `X軍`，存档字段 FR3）；FALL=[0,1,2,3]——所有势力循环必须用 FALL，不要再写 [0,1,2]。触发：amb≥70、loy<35、本城最强、兵≥1200、月 25%。
+- 研发 TECH/RDQ（四系 Lv.5 上限，效果走 techOf，在 battle/fieldBattle/siegeTick 乘算）；法术 bolt/hex（走 doTarget，智 88 门槛）、wind/rain（走 cmd，rainNext 钩 monthly 天气）；傳授 teachPick（+35 经验质量、18% 领悟老师特技）。
+- 跨城登用：doRecruit 成功后用 mv 让人才自行赶来（路程 pathLen 月）；recruitPick 只验 found。名册 58 人（BOND 索引是数字下标——新增武将只能往 ON 末尾追加！）。
+- 画像：img/portraits/{liubei,guanyu,zhugeliang,zhaoyun,sunquan,lubu,simayi,generic}.jpg，PORTRAIT 映射 + portraitOf()；曹操/張飛/周瑜生成被拒，用 generic，不要反复重试生成这三人。
+- 开局动画：img/opening.mp4（生成后 ffmpeg 压到 854w/crf30 约 1.2MB）；start() 的序章弹窗内嵌 video，onerror 回退 map_bg.jpg。
+- 结构（v15.1 重构）：脚本顶部有结构地图注释；共享 helper morOf()/nearestCity() 已收编各处重复写法；武将卡抽成 officerCard(o,c)；v15 系统集中在「特技・相性・俘虏・研发」与「野战・围城」两节（monthly 之前）。改代码前先看结构地图。
+- 测试：test15.js（42 项 v15 专项）+ harness.js（100 单元 + 45 随机玩家局 + 30 AI 局 selfCheck）全绿；winRates 三剧本约 30/38/32、46/30/24、56/28/16（单次跑动噪声 ±10，吴 208 仍弱属结构性已知）。
+- 注意：不需向后兼容旧存档（玩家本人定的）；存档仍写 v:5，新字段（TECH/RDQ/FR3/rainNext/cap/amb）restore 时都有缺省兜底。
