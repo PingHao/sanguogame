@@ -202,3 +202,10 @@
 - 结构（v15.1 重构）：脚本顶部有结构地图注释；共享 helper morOf()/nearestCity() 已收编各处重复写法；武将卡抽成 officerCard(o,c)；v15 系统集中在「特技・相性・俘虏・研发」与「野战・围城」两节（monthly 之前）。改代码前先看结构地图。
 - 测试：test15.js（42 项 v15 专项）+ harness.js（100 单元 + 45 随机玩家局 + 30 AI 局 selfCheck）全绿；winRates 三剧本约 30/38/32、46/30/24、56/28/16（单次跑动噪声 ±10，吴 208 仍弱属结构性已知）。
 - 注意：不需向后兼容旧存档（玩家本人定的）；存档仍写 v:5，新字段（TECH/RDQ/FR3/rainNext/cap/amb）restore 时都有缺省兜底。
+
+## v16（2026-11-27）— 学者 + 近代科技树 + 火器兵 + 研发过场动画（Ping 明示可不依据历史）
+- 学者 SCH（势力级，上限 30）：武将指令「興學」（智≥75、120 金，智≥95 +2 人，其余 +1）；城池陷落流失 1 名（battle 翻城与 surrenderCity 两处都要扣）；AI 每月会自己興學。
+- 近代科技 MODTECH（8 节点：火藥→火炮→連發火銃、鐵道、電訊、鐵甲艦、飛行器、裝甲戰車）：学者门槛 2~22 人 + 前置链；主持武将需智≥85（rdModStart）；队列 MODQ 与 RDQ 并行，入口在 openRD 弹窗下半部。效果钩子：hasMod(f,k) 散布在 battle/fieldBattle/siegeTick（火炮耗粮）/intercept（飛行器免拦截）/pathLen 与 launch（鐵道 ×0.6）/计谋公式（電訊 +8%）。
+- 火器兵 = 兵种索引 3：ADV 矩阵扩成 4×4（火剋步、騎剋火）；雨天攻 ×0.6、守 ×0.75（看 weather 不要看 wx）；連發火銃再 +20%。bestUnit(t,f) 多了势力参数（未研發火藥不推荐火器，同分时火器优先 .02）。守军兵种仍只有 0~2（UNIT0），unit=3 仅自检放行。
+- 过场动画：cine() 已支持 .mp4 源（video 标签 object-fit:cover，沿用余烬粒子+字幕+6.3 秒自动关）；素材 img/cine_forge.mp4（基础研发完成，RDQ 钩子）、img/cine_lab.mp4（近代科技完成，MODQ 钩子），只对玩家势力播（cine 自带 quiet/autopilot 守卫）。生成源图在 ~/workspace/sanguogame-assets/，ffmpeg 854w/crf30 压到 ~1MB。
+- 测试：test16.js（14 项：興學/门槛/队列/鐵道折时/雨天火器/陷城失学者/存档往返）+ test15 + harness 全绿；winRates 仍在带内（近代科技成型晚，对 AI 模拟胜率影响有限）。
