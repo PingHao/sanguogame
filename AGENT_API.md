@@ -93,6 +93,15 @@ SGS.advance();               // 請求進入下一月（預設等人類確認）
 | 回覆提議 | `{type:'dipReply', id, accept:true/false}` | 回覆 `inbox()` 中的提議（其他勢力向你提出停戰/結盟時入箱，不再擲骰決定） |
 | 事件抉擇 | `{type:'event', choice}` | 僅相機（人類）勢力有隨機事件抉擇 |
 
+## 即時觀戰
+
+遊戲頁面本身就是即時畫面：Agent 的每個 `act()` 都會立刻重繪地圖與面板，戰報即時滾動，推進請求會彈出確認條。只要承載遊戲的瀏覽器是**看得見的視窗**（headed，不要用 headless），你就能全程旁觀、隨時點開任何城池武將查看，還能親自點「進入下一月」掌控節奏。repo 附了開箱即用的觀戰範例（內建兩個簡易規則 Agent 打魏、吳）：
+
+```bash
+pip install playwright && playwright install chromium
+python3 examples/watch_agents.py
+```
+
 ## 多 Agent 裁判（referee）範例
 
 一個 driver 程序持有頁面，逐月向各 Agent 索取決策（Agent 可以是 LLM API、規則程式等）：
