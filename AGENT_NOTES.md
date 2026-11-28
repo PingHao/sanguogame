@@ -234,3 +234,9 @@
 ## v18.2（2026-11-27）— 去限流（长轮询）+ 逐月确认默认关（Ping：让 agent 快速学玩）
 - 去限流：页面侧原为 setInterval 1000ms 轮询取令，agent 每条指令最多等 1 秒。改为长轮询：桥 /poll 无令时阻塞最多 25 秒（threading.Condition，enqueue 时 notify），页面改为 async 长轮询循环（取令→逐条执行→回结果→立即再取），失败才退避 1 秒重试。实测本机往返 3–6ms，连发 6 条全 <10ms。桥的存活判定改为「有长轮询在等 或 最近 6 秒内轮询过」。
 - 逐月确认闸门改为默认关：GATE 初始 false，advance() 立即结算，agent 可全速连打（快速试错学玩）。闸门保留为可选：SGS.gate(true) 随时开启（test19 改为先断言默认关、再手动开闸测确认流程；test21 的闸门透传断言改为显式开闸后测）。watch_agents.py 的 GATE_KEEP 默认改 False。
+
+## v20（2026-11-28）— 存档扩容：8 栏位 + 删除 + 已玩月数（Ping 要求）
+- 存档栏位 3 → 8（SLOTS=8）；存/读档弹窗共用 slotRows(mode) 生成行：每行「栏位 N：信息」主按钮 + 已占用栏位带 🗑 删除按钮（delSlot(i, back)，confirm 后 ls.del(KEY+i)，栏位 1 另删旧版 legacy 键 sangokushi_lite_save；删后重开原弹窗刷新）。ls 包装新增 del 方法。
+- slotInfo 显示已玩时长（按游戏月）：「蜀軍 190年X月・已玩 N 個月・<存档时间>」，N 取快照的 turn（开局 0，每过一月 +1）。
+- 同批小修：右上头像 stats 的 統兵 NaN（武将 o.tr 可能为 NaN/缺失 → 改为有限值才显示 統兵，否则显示所在城 城兵；魅 缺失时整段省略）；主选单时隐藏空的左下战报 overlay；顶部时间条 margin-left 74px 避开左上印章（窄窗下曾重叠）。
+- test22.js 11 项全过（8 栏、turn=3 存档、info 含已玩月数、删除、读档恢复 turn、栏位 8 可存）；全套测试 + harness ALL PASS。

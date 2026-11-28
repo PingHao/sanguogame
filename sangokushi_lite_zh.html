@@ -107,6 +107,7 @@ button{font-family:var(--calli);letter-spacing:1px}
 #info h3,#modal h3{font-family:var(--calli);letter-spacing:2px;font-weight:400}
 #cine .ct{font-family:var(--calli);font-weight:400}
 #demoBar{bottom:12px}
+#top{margin-left:74px}
 @media(max-width:900px){
 #crest{max-width:58vw;padding:6px 12px 6px 8px}#crest .big{font-size:40px}#crest .nm{font-size:17px}#crest .sub{font-size:11px}
 #side{left:8px;right:8px;width:auto;max-height:46dvh}#info{max-height:calc(46dvh - 26px)}
@@ -198,7 +199,7 @@ let C,O,me=-1,month,year,sel=null,pend=null,over=false,diff='normal',sc=0,D={},l
 let quiet=false,autoOn=true,sndOn=true,flash={},arrows=[],propAt={},autopilot=false;
 const R=Math.random,rnd=a=>a[Math.floor(R()*a.length)];
 const CMD={attack:'出征',rumor:'流言',fire:'火計',defect:'策反',discord:'二虎競食',move:'輸送',go:'移動武將',bolt:'落雷',hex:'妖言'};
-const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}}};
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}},del:k=>{try{localStorage.removeItem(k);return true}catch(e){return false}}};
 const ask=(fn,d)=>quiet||DEMO?d:fn();
 const clamp=(v,lo,hi,d)=>isNaN(v)?d:Math.min(hi,Math.max(lo,v));
 function log(t,rel=true,warn=false){if(quiet)return;const l=document.getElementById('log'),h=`<div class="ln${rel?' r':''}${warn?' warn':''}">${t}</div>`;
@@ -316,12 +317,15 @@ fixOfficers();ensureLords();const bad=selfCheck(true);document.getElementById('l
 function autoSave(){if(!autoOn||!C||me<0||quiet||DEMO||SGS_SWAP)return;if(ls.set(AKEY,snapshot()))document.getElementById('auto').textContent='自動存檔 '+new Date().toLocaleTimeString()}
 function toggleAuto(){autoOn=!autoOn;ls.set(SKEY,autoOn?'1':'0');updBtn();if(autoOn)autoSave();else document.getElementById('auto').textContent=''}
 const slotGet=i=>ls.get(KEY+i)||(i===1?ls.get('sangokushi_lite_save'):null);
-function slotInfo(i){const s=slotGet(i);if(!s)return '（空）';try{const d=JSON.parse(s);return `${d.t} ${F[d.me]?F[d.me].n:''} ${d.year}年${d.month}月`}catch(e){return '（損毀）'}}
+const SLOTS=8;
+function slotInfo(i){const s=slotGet(i);if(!s)return '（空）';try{const d=JSON.parse(s);return `${F[d.me]?F[d.me].n+'軍':''} ${d.year}年${d.month}月・已玩 ${d.turn||0} 個月・${d.t||''}`}catch(e){return '（損毀）'}}
+function slotRows(mode){let h='';for(let i=1;i<=SLOTS;i++){const s=slotGet(i);h+=`<div style="display:flex;gap:6px;align-items:stretch;margin:4px 0"><button style="flex:1;text-align:left" onclick="${mode==='save'?'saveSlot':'loadSlot'}(${i})">欄位 ${i}：${slotInfo(i)}</button>${s?`<button onclick="delSlot(${i},'${mode}')" title="刪除此存檔">🗑</button>`:''}</div>`}return h}
+function delSlot(i,back){if(!slotGet(i))return;if(!confirm(`確定刪除欄位 ${i} 的存檔嗎？刪除後無法復原。`))return;ls.del(KEY+i);if(i===1)ls.del('sangokushi_lite_save');log(`🗑 已刪除欄位 ${i} 的存檔。`);if(back==='save')saveGame();else loadGame()}
 function saveGame(){if(!C||me<0){alert('請先開始遊戲。');return}
-showModal(`<h3>💾 存檔：選擇欄位</h3><div>${[1,2,3].map(i=>`<button onclick="saveSlot(${i})">欄位 ${i}：${slotInfo(i)}</button>`).join('<br>')}</div><div style="margin-top:12px"><button onclick="closeModal()">取消</button></div>`)}
+showModal(`<h3>💾 存檔：選擇欄位（共 ${SLOTS} 欄）</h3><div>${slotRows('save')}</div><div style="margin-top:12px"><button onclick="closeModal()">取消</button></div>`)}
 function saveSlot(i){if(slotGet(i)&&!confirm(`欄位 ${i} 已有存檔，要覆蓋嗎？`))return;
 if(ls.set(KEY+i,snapshot()))log(`💾 已存到欄位 ${i}。`);else alert('無法寫入瀏覽器儲存，請改用「匯出」。');closeModal()}
-function loadGame(){showModal(`<h3>📂 讀檔：選擇欄位</h3><div>${[1,2,3].map(i=>`<button onclick="loadSlot(${i})">欄位 ${i}：${slotInfo(i)}</button>`).join('<br>')}</div><div style="margin-top:12px"><button onclick="closeModal()">取消</button></div>`)}
+function loadGame(){showModal(`<h3>📂 讀檔：選擇欄位（共 ${SLOTS} 欄）</h3><div>${slotRows('load')}</div><div style="margin-top:12px"><button onclick="closeModal()">取消</button></div>`)}
 function loadSlot(i){const s=slotGet(i);if(!s){alert('此欄位沒有存檔。');return}if(C&&!confirm('讀檔會覆蓋目前進度，確定嗎？'))return;
 try{restore(s,`欄位 ${i} 存檔`);closeModal()}catch(e){alert('存檔損毀：'+e.message)}}
 function loadAuto(){const s=ls.get(AKEY);if(!s){alert('找不到自動存檔。');return}if(C&&!confirm('讀取自動存檔會覆蓋目前進度，確定嗎？'))return;
@@ -975,9 +979,9 @@ const city=(sel!==null&&C[sel].o===me)?C[sel]:C.find(c=>c.o===me);
 O.push({n:n.slice(0,4),war:w,int:i,pol:po,o:me,c:city.id,tr:'',loy:90,acted:false,found:false,dead:false,custom:true});customUsed=true;log(`✨ 自創武將「${n.slice(0,4)}」加入${city.n}！`);draw();show()}
 /* ===== v19 Overlay：勢力印璽（左上）+ 控制分頁 ===== */
 function updCrest(){const el=document.getElementById('crest');if(!el)return;
-if(!C||me<0||inMenu){el.innerHTML='<div class="big">三國志</div><div><div class="nm">Lite</div><div class="sub">天下大勢，分久必合</div></div>';updPortrait();return}
+if(!C||me<0||inMenu){el.innerHTML='<div class="big">三國志</div><div><div class="nm">Lite</div><div class="sub">天下大勢，分久必合</div></div>';const lg0=document.getElementById('log');if(lg0)lg0.style.display='none';updPortrait();return}
 const tot=k=>C.filter(c=>c.o===me).reduce((s,c)=>s+Math.floor(c[k]),0),ld=O[lord[me]];
-el.innerHTML='<div class="big">'+F[me].n[0]+'</div><div><div class="nm" style="color:'+F[me].c+'">'+(me===3?F[me].n:F[me].n+'軍')+'</div><div class="sub">君主 '+(ld?ld.n:'—')+'｜城 '+C.filter(c=>c.o===me).length+'｜兵 '+tot('troops')+'｜金 '+tot('gold')+'｜糧 '+tot('food')+'｜學者 '+SCH[me]+'</div></div>';updPortrait()}
+el.innerHTML='<div class="big">'+F[me].n[0]+'</div><div><div class="nm" style="color:'+F[me].c+'">'+(me===3?F[me].n:F[me].n+'軍')+'</div><div class="sub">君主 '+(ld?ld.n:'—')+'｜城 '+C.filter(c=>c.o===me).length+'｜兵 '+tot('troops')+'｜金 '+tot('gold')+'｜糧 '+tot('food')+'｜學者 '+SCH[me]+'</div></div>';const lg1=document.getElementById('log');if(lg1)lg1.style.display='';updPortrait()}
 function updPortrait(){const el=document.getElementById('portrait');if(!el)return;
 if(!C||me<0||inMenu){el.style.display='none';return}
 let o=null;
@@ -987,7 +991,7 @@ if(!o)o=O[lord[me]];
 if(!o||o.dead){el.style.display='none';return}
 el.style.display='block';
 const of=o.c>=0&&C[o.c]?C[o.c].o:me;
-el.innerHTML='<img src="'+portraitOf(o)+'" alt=""><div class="pname">'+o.n+'</div><div class="pstats">'+(lord[of]===O.indexOf(o)?'君主・':'')+F[of].n+'軍｜武 '+o.war+'・智 '+o.int+'・魅 '+(o.cha==null?'—':o.cha)+'<br>統兵 '+(o.tr==null?0:Math.floor(o.tr))+'｜忠誠 '+(o.loy==null?'—':Math.floor(o.loy))+'</div>'}
+el.innerHTML='<img src="'+portraitOf(o)+'" alt=""><div class="pname">'+o.n+'</div><div class="pstats">'+(lord[of]===O.indexOf(o)?'君主・':'')+F[of].n+'軍｜武 '+o.war+'・智 '+o.int+(o.cha==null?'':'・魅 '+o.cha)+'<br>'+(isFinite(o.tr)&&o.tr>0?'統兵 '+Math.floor(o.tr)+'｜':(o.c>=0&&C[o.c]?'城兵 '+Math.floor(C[o.c].troops)+'｜':''))+'忠誠 '+(o.loy==null?'—':Math.floor(o.loy))+'</div>'}
 function sysTab(id){['g1','g2','g3','g4'].forEach(g=>{const p=document.getElementById('sysP'+g);if(p)p.classList.toggle('on',g===id);const b=document.getElementById('sysT'+g);if(b)b.classList.toggle('on',g===id)})}
 function sysTabsInit(){const sys=document.getElementById('sys');if(!sys||!sys.children||!sys.appendChild||!document.createElement)return;
 const groups={g1:['saveGame','loadGame','loadAuto','toggleAuto','toMenu','undoTurn'],g2:['dipPanel','delegAll','autoplay','createOfficer'],g3:['toggleFilter','openChron','toggleSnd','simulate','openCheck','openHelp'],g4:['exportGame','openOfficers','openState','openParams']};
