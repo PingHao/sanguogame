@@ -215,3 +215,12 @@
 - DEMO 全局标志三处联动，缺一不可：autoSave() 在 DEMO 时跳过（演示局不污染玩家自动存档——startDemo 必须先置 DEMO=true 再 start()）；ask() 在 DEMO 时直接取默认值（拦截询问、外交提案的 confirm 不会卡住演示）；demoTick 有 !C 守卫（玩家中途回主菜单时自动收尾）。
 - 与「🧪 模擬測試」的分工：simulate/winRates 是无画面的平衡统计工具（保留）；观战是给人看的过程。EVQ 在演示中只入队不弹窗（runMonth(false) 不调 showEvChoice），无碍。
 - 测试：test17.js（9 项：启动/推进 80 月/暂停/恢复/selfCheck/存档不污染/收尾）+ 既有全部测试全绿。
+
+## v18（2026-11-27）— Agent 接口（多 Agent 分勢力）+ 逐月确认闸门 + 审查修复
+- window.SGS 接口（文件见 repo AGENT_API.md）：SGS.start/claim/release/control/state/actions/act/as(f)/advance/approve/pending/gate/raw/load/demo。势力操控模式 CTRL（human/ai/agent）：start() 时相机势力=human、其余=ai；claim 后为 agent。runMonth 的 AI 阶段只跑 CTRL==='ai' 的势力（me<0 沙盒视为全 ai）。
+- 实现关键：withFaction(f,fn) 临时交换全局 me 与 dipLeft 执行玩家指令函数（cmd/doTarget/launch/doRecruit/dipAct/capAct/rdStart 等全部以 me 为准），DIPB 为每势力独立外交预算（initGame/runMonth 月结时重置）；SGS_SWAP 期间 autoSave 禁用，防止把 agent 势力存成玩家存档。外交提议 propose() 对 agent 目标改入 INBOX[f]，用 {type:'dipReply',id,accept} 回覆（效果与 propose 接受分支一致）。actions() 由当前合法动作生成、物件可原样传回 act()；act 回 {ok,messages,state} 或 {ok:false,error}。
+- 逐月确认（Ping 要求，防 agent 推进太快）：GATE 默认开。SGS.advance() 在 GATE 开时只登记 gatePending 并弹 #gateBar（进入下一月/不再逐月确认两钮），人类点 sgsApprove() 才 doAdvance()；SGS.gate(false) 关闭并释放待确认月份。人类自己的「结束回合」按钮不受闸门影响（点击即确认）。
+- 审查修复 1（罕见 fuzz 失败「君主无效」根因）：monthly 自立结算的 mates 名单可能包含该势力君主——君主会被 50% 概率翻面到自立势力（o=3）或在无城可逃时变在野，lord[f] 就此失效且无人修复（ensureLords 不在月结路径上）。修：mates 中君主永不翻面，只突围/出走并清 lord[f]；自立夺走最后一城时补 factionFall(f) 清理；runMonth 在 monthly() 后加 ensureLords() 安全网。v17 对照实测同样会犯（各跑 10 次：v17 1 次、旧 v18 2 次），非接口回归；修复后 harness 连过 6 次。
+- 审查修复 2：单挑战死原为败者一律 15%，与武力差无关（武 86 姜维打武 82 黄盖约 5.5% 暴毙）。改为随胜者武力差递减：max(.02, .15-(win.war-lose.war)*.008)。
+- 测试侧对齐（非游戏问题）：harness 事件抉择用例先清 EVQ 再入队（此前队列残留导致偶发误报）；长途行军用例断言对齐单挑契约（攻陷必成，主将可能单挑阵亡）；新增 test18（多 agent 22 项）、test19（闸门 11 项）、test20（自立君主回归 4 项）。全套：unit 100 + test15 42 + test16 14 + test17 9 + test18 22 + test19 11 + test20 4 + fuzz，连过 6 次全绿。
+- 结构：文件头结构地图更新至 v18（补 v16 学者/近代科技、v17 观战、v18 接口的实际位置）；v15 段横幅更名为（v15/v16）。

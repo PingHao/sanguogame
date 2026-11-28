@@ -92,11 +92,17 @@ button{font-size:14.5px;padding:8px 11px}#sys button{font-size:12.5px;padding:6p
 <button id="demoSpd" onclick="demoSpeedToggle()">速度：中</button>
 <button onclick="exitDemo()">✖ 結束觀戰</button>
 </div>
+<div id="gateBar" style="display:none;position:fixed;left:50%;transform:translateX(-50%);top:64px;z-index:90;background:rgba(20,14,6,.95);border:1px solid #c9a86a;border-radius:12px;padding:10px 16px;align-items:center;gap:10px;box-shadow:0 4px 18px rgba(0,0,0,.55)">
+<span id="gateTxt" style="font-size:14px"></span>
+<button onclick="sgsApprove()">▶ 進入下一月</button>
+<button onclick="sgsGateOff()">⏩ 不再逐月確認</button>
+</div>
 <script>
-/* 三國志 Lite v15 — 單檔 HTML 策略遊戲（結構地圖）
+/* 三國志 Lite v18 — 單檔 HTML 策略遊戲（結構地圖）
    常數・名冊 → 工具（log/外交/路徑） → 自檢・存檔 → 主選單・開局 → 地圖繪製 → 城池面板・武將卡
    → 指令（cmd/doTarget） → 出征・輸送彈窗 → 寶物・登用 → launch/battle → 外交・AI → 經濟・事件
-   → v15 系統（特技/相性/俘虜/研發/傳授/野戰/圍城） → monthly 月結算 → endTurn/runMonth → 模擬・編輯器 */
+   → v15/v16 系統（特技/相性/俘虜/研發/傳授/野戰/圍城/學者/近代科技） → monthly 月結算 → endTurn/runMonth
+   → 觀戰演示（v17） → Agent 接口 window.SGS（v18） → 模擬・編輯器 */
 const CFG={cost:{farm:100,com:100,draft:150,rumor:100,defect:200,fire:150,ambush:100,discord:250,reward:200,gift:300,recruit:100,train:80},
 truceMonths:12,dipPerMonth:2,customPoints:240,eventRate:.12,treasureChance:.3,
 econ:{gold:8,food:30,upkeep:30},draft:{base:300,pol:3},battle:{rounds:8,loss:.25},
@@ -251,7 +257,7 @@ TR=(d.TR&&typeof d.TR==='object')?d.TR:freshTR();
 TECH=(d.TECH&&typeof d.TECH==='object')?d.TECH:{0:[0,0,0,0],1:[0,0,0,0],2:[0,0,0,0],3:[0,0,0,0]};FALL.forEach(f=>{if(!Array.isArray(TECH[f]))TECH[f]=[0,0,0,0]});RDQ=Array.isArray(d.RDQ)?d.RDQ:[];if(d.FR3)F[3].n=d.FR3;rainNext=!!d.rainNext;
 SCH=(d.SCH&&typeof d.SCH==='object')?d.SCH:{0:0,1:0,2:0,3:0};FALL.forEach(f=>{if(typeof SCH[f]!=='number')SCH[f]=0});MODT=(d.MODT&&typeof d.MODT==='object')?d.MODT:{0:[],1:[],2:[],3:[]};FALL.forEach(f=>{if(!Array.isArray(MODT[f]))MODT[f]=[]});MODQ=Array.isArray(d.MODQ)?d.MODQ:[];{const ft=freshTR();Object.keys(ft).forEach(k=>{if(!TR[k])TR[k]=ft[k]})}quest=d.quest||null;chron=Array.isArray(d.chron)?d.chron:[];
 fixOfficers();ensureLords();const bad=selfCheck(true);document.getElementById('log').innerHTML='';log(`已讀取${msg}（${d.t||''}）：你是「${F[me].n}」，${year}年${month}月。`);if(bad.length)log(`🔍 讀檔時自動修復了 ${bad.length} 項資料問題。`);turnStart=snapshot();draw();show()}
-function autoSave(){if(!autoOn||!C||me<0||quiet||DEMO)return;if(ls.set(AKEY,snapshot()))document.getElementById('auto').textContent='自動存檔 '+new Date().toLocaleTimeString()}
+function autoSave(){if(!autoOn||!C||me<0||quiet||DEMO||SGS_SWAP)return;if(ls.set(AKEY,snapshot()))document.getElementById('auto').textContent='自動存檔 '+new Date().toLocaleTimeString()}
 function toggleAuto(){autoOn=!autoOn;ls.set(SKEY,autoOn?'1':'0');updBtn();if(autoOn)autoSave();else document.getElementById('auto').textContent=''}
 const slotGet=i=>ls.get(KEY+i)||(i===1?ls.get('sangokushi_lite_save'):null);
 function slotInfo(i){const s=slotGet(i);if(!s)return '（空）';try{const d=JSON.parse(s);return `${d.t} ${F[d.me]?F[d.me].n:''} ${d.year}年${d.month}月`}catch(e){return '（損毀）'}}
@@ -276,11 +282,11 @@ document.getElementById('info').innerHTML=h;inMenu=true;panelApply()}
 function toMenu(){closeModal();C=null;O=null;sel=null;pend=null;over=false;document.getElementById('map').innerHTML='';document.getElementById('date').textContent='';menu()}
 function start(f){initGame(f,parseInt(document.getElementById('sc').value),document.getElementById('df').value);document.getElementById('log').innerHTML='';
 log(`【${SC[sc].n}／${CFG.diff[diff].n}】目標：統一天下，佔領全部10座城池。你是「${F[f].n}」。`);if(sc===0)log('📜 董卓亂政，天下群雄並起。');if(sc===1)log('📜 官渡之戰在即，曹操勢力最盛。');if(sc===2)log('📜 曹操大軍南下，下個月將有東風之變。');newQuest();
-chronicle(`${SC[sc].n}——${F[f].n}建旗立業，志在天下。`);
+chronicle(`${SC[sc].n}——${F[f].n}建旗立業，志在天下。`);CTRL={0:'ai',1:'ai',2:'ai',3:'ai'};CTRL[f]='human';INBOX={0:[],1:[],2:[],3:[]};
 showModal(`<h3>🎬 ${SC[sc].n}</h3><video src="img/opening.mp4" autoplay muted playsinline loop style="width:100%;max-width:520px;border-radius:10px;border:1px solid #c9a86a" onerror="this.outerHTML='<img src=\'img/map_bg.jpg\' style=\'width:100%;max-width:520px;border-radius:10px;border:1px solid #c9a86a\'>'"></video><div style="max-width:520px;line-height:1.95;font-size:15.5px;margin-top:8px">${PRO[sc]}</div><br><button onclick="closeModal()">⚔ 開戰</button>`);
 if(typeof Image!=='undefined')['img/event_guandu.jpg','img/event_chibi.jpg'].forEach(u=>{const im=new Image();im.src=u});
 turnStart=snapshot();draw();show();autoSave()}
-function initGame(f,s,df){me=f;sc=s;diff=df;const S=SC[s],st=CFG.start;year=S.y;month=S.m;over=false;sel=null;pend=null;atkUI=null;trUI=null;panelOpen=false;inMenu=false;AR=[];DL=[];EVQ=[];D={};lord=[0,5,10];turn=0;wind=0;weather='晴';TECH={0:[0,0,0,0],1:[0,0,0,0],2:[0,0,0,0],3:[0,0,0,0]};RDQ=[];rainNext=false;F[3].n='自立';SCH={0:0,1:0,2:0,3:0};MODT={0:[],1:[],2:[],3:[]};MODQ=[];dipLeft=CFG.dipPerMonth;customUsed=false;propAt={};autopilot=false;flash={};arrows=[];
+function initGame(f,s,df){me=f;sc=s;diff=df;const S=SC[s],st=CFG.start;year=S.y;month=S.m;over=false;sel=null;pend=null;atkUI=null;trUI=null;panelOpen=false;inMenu=false;AR=[];DL=[];EVQ=[];D={};lord=[0,5,10];turn=0;wind=0;weather='晴';TECH={0:[0,0,0,0],1:[0,0,0,0],2:[0,0,0,0],3:[0,0,0,0]};RDQ=[];rainNext=false;F[3].n='自立';SCH={0:0,1:0,2:0,3:0};MODT={0:[],1:[],2:[],3:[]};MODQ=[];dipLeft=CFG.dipPerMonth;customUsed=false;DIPB={0:CFG.dipPerMonth,1:CFG.dipPerMonth,2:CFG.dipPerMonth,3:CFG.dipPerMonth};if(f<0)CTRL={0:'ai',1:'ai',2:'ai',3:'ai'};propAt={};autopilot=false;flash={};arrows=[];
 C=CN.map((c,i)=>({id:i,n:c[0],x:c[1],y:c[2],terr:c[3],unit:UNIT0[c[3]],o:S.own[i],gold:st.gold,food:st.food,troops:st.troops,farm:st.farm,com:st.com,order:st.order,mor:70,adj:[],auto:false}));
 E.forEach(([a,b])=>{C[a].adj.push(b);C[b].adj.push(a)});C.forEach(c=>{c.troops=Math.round(c.troops*S.mul[c.o]);c.gold=Math.round(c.gold*S.mul[c.o])});
 O=ROSTER.map(mkO);fixOfficers();ensureLords();TR=freshTR();quest=null;chron=[];
@@ -566,7 +572,7 @@ else if(prev===me&&!autopilot)duel=ask(()=>confirm(`${F[att].n}軍${a.n}（武${
 else duel=a.war>=85&&d.war>=75&&R()<.5}
 if(duel){const sa=a.war+R()*30+((a.tr==='猛將'||a.tr==='武聖')?12:0)+(a.tr==='飛將'?8:0)+(a.tr==='信義'?8:0),sd=d.war+R()*30+((d.tr==='猛將'||d.tr==='武聖')?12:0)+(d.tr==='飛將'?8:0)+(d.tr==='信義'?8:0);
 const win=sa>=sd?a:d,lose=win===a?d:a;if(win===a){ma*=1.25;md*=.85}else{ma*=.85;md*=1.25}
-let t=`🗡 單挑：${win.n}勝${lose.n}！`;if(R()<.15&&!isLord(lose)){t+=`${lose.n}戰死。`;kill(lose)}say(t,true);
+let t=`🗡 單挑：${win.n}勝${lose.n}！`;if(R()<Math.max(.02,.15-Math.max(0,win.war-lose.war)*.008)&&!isLord(lose)){t+=`${lose.n}戰死。`;kill(lose)}say(t,true);
 say(`💬 ${win.n}：「${DUELW[win.n]||linePick(DUELG,win)}」`,true);if(inv)banner(`單挑——${win.n} 勝！`,`${lose.n} 敗下陣來`)}
 let at=n,dt=to.troops;const L=CFG.battle.loss;
 for(let r=0;r<CFG.battle.rounds&&at>0&&dt>0;r++){const ap=at*(.5+a.war/120)*ma*(.8+R()*.4),dp=dt*(.5+d.war/120)*CFG.terr[to.terr]*md*(.8+R()*.4);dt-=Math.max(30,ap*L);at-=Math.max(30,dp*L/fm.d)}
@@ -611,6 +617,7 @@ if(k==='ally'){if(d.fav<40){alert('好感不足 40，對方不考慮同盟。');
 if(R()<.1+d.fav/140+(common?.2:0)){setDip(me,g,2,0);favAdd(me,g,8);log(`🤝 與${F[g].n}締結同盟！`)}else{favAdd(me,g,-3);log(`${F[g].n}拒絕了同盟。`)}}}
 draw();dipPanel()}
 function propose(f,g,kind){const key=f+'>'+g+kind;if(turn-(propAt[key]===undefined?-99:propAt[key])<6)return;propAt[key]=turn;
+if(CTRL[g]==='agent'){INBOX[g].push({id:++inboxSeq,from:f,kind,turn});log(`📨 ${F[f].n}向${F[g].n}提出${kind==='truce'?'停戰':'結盟'}提議（待其決策者回覆）。`,f===me);return}
 const ok=(g===me&&!autopilot)?ask(()=>confirm(`${F[f].n}軍請求${kind==='truce'?'停戰 '+CFG.truceMonths+' 個月':'結為同盟（共同對付第三方）'}，是否接受？`),false):R()<.5;
 if(ok){if(kind==='truce')setDip(f,g,1,CFG.truceMonths);else setDip(f,g,2,0);favAdd(f,g,5);log(`${kind==='truce'?'🕊':'🤝'} ${F[f].n}與${F[g].n}${kind==='truce'?'停戰':'結盟'}。`,f===me||g===me)}else if(g===me)log(`你拒絕了${F[f].n}的提議。`)}
 function commonFoe(f,g){return FALL.find(h=>h!==f&&h!==g&&alive(h)&&atWar(f,h)&&atWar(g,h))}
@@ -676,7 +683,7 @@ if(k==='異寶'){const av=TREASURES.filter(tr=>TR[tr.n].h===-1&&TR[tr.n].f===-1)
 function showEvChoice(){if(!EVQ.length)return;const e=EVQ[0],c=C[e.c];if(!c||c.o!==me){EVQ.shift();showEvChoice();return}
 showModal(`<h3>🌪 ${c.n}發生「${e.k}」</h3><div>請裁決（${c.n}：金 ${c.gold|0}　糧 ${c.food|0}　兵 ${c.troops|0}　民心 ${c.order|0}）：</div><div style="margin-top:10px">${EVCHOICE[e.k].map((o,i)=>`<button onclick="evChoose(${i})">${o[0]}</button>`).join(' ')}</div>`)}
 function evChoose(i){const e=EVQ.shift();if(e)applyEvent(e.k,C[e.c],i);if(EVQ.length)showEvChoice();else{closeModal();draw();show()}}
-// ===== 特技・相性・俘虜・研發・傳授（v15）=====
+// ===== 特技・相性・俘虜・研發・傳授・學者・近代科技（v15/v16）=====
 function bondPartner(x){const i=O.indexOf(x);for(const p of BOND){if(p.includes(i)){const y=O[p[0]===i?p[1]:p[0]];if(y&&!y.dead)return y}}return null}
 function affin(x,f){const ln=AFFIN[x.n];if(!ln)return false;const p=O.find(y=>y.n===ln);return !!(p&&!p.dead&&p.o===f)}
 const TECHNAME=[['步兵兵器','🗡'],['騎兵裝備','🐎'],['弓弩技術','🏹'],['攻城器械','🏯']];
@@ -830,8 +837,8 @@ if(own){x.c=own.id;log(`🕊 ${F[cf].n}釋放俘虜${x.n}，其返回${own.n}。
 if(!alive(3))O.forEach(x=>{if(alive(3)||x.dead||x.o<0||isLord(x)||x.cap!==undefined||x.mv||x.army)return;const f=x.o;
 if(x.amb>=70&&x.loy<35){const c=C[x.c];if(c&&c.o===f&&c.troops>=1200&&offs(c.id,f).sort((a,b)=>b.war-a.war)[0]===x&&R()<.25){
 const mates=offs(c.id,f).filter(y=>y!==x);x.o=3;x.loy=80;lord[3]=O.indexOf(x);F[3].n=x.n+'軍';c.o=3;c.mor=Math.max(c.mor||70,60);
-mates.forEach(y=>{if(R()<.5){y.o=3;y.loy=60;syncItem(y)}else{const own=nearestCity(c.id,f);if(own)y.c=own.id;else{y.o=-1;y.found=true}}});
-[0,1,2].forEach(g=>setDip(3,g,0,0));chronicle(`${x.n}在${c.n}擁兵自立，脫離${F[f].n}。`);banner(`${x.n} 自立！`,`${c.n} 易幟`);log(`👑 ${x.n}在${c.n}擁兵自立，脫離${F[f].n}，自成一軍！`,true,true)}}});
+mates.forEach(y=>{if(isLord(y)){const own=nearestCity(c.id,f);if(own)y.c=own.id;else{y.o=-1;y.found=true;lord[f]=-1}}else if(R()<.5){y.o=3;y.loy=60;syncItem(y)}else{const own=nearestCity(c.id,f);if(own)y.c=own.id;else{y.o=-1;y.found=true}}});
+[0,1,2].forEach(g=>setDip(3,g,0,0));chronicle(`${x.n}在${c.n}擁兵自立，脫離${F[f].n}。`);banner(`${x.n} 自立！`,`${c.n} 易幟`);log(`👑 ${x.n}在${c.n}擁兵自立，脫離${F[f].n}，自成一軍！`,true,true)}if(!alive(f))factionFall(f)}});
 FALL.forEach(f=>{if(f===me||!alive(f)||R()>=.3)return;const rich=C.filter(c=>c.o===f&&c.gold>800).sort((a,b)=>b.gold-a.gold)[0];if(!rich||!TECH||!TECH[f])return;
 let bk=-1,bv=99;TECH[f].forEach((v,k)=>{if(v<bv){bv=v;bk=k}});const cost=200+TECH[f][bk]*150;
 if(bv<5&&rich.gold>=cost&&!RDQ.some(r=>r.f===f&&r.k===bk)){rich.gold-=cost;RDQ.push({f,k:bk,left:2})}});
@@ -892,8 +899,8 @@ function endTurn(){if(over||!C||me<0)return;pend=null;
 const idle=O.filter(x=>x.o===me&&!x.dead&&!x.acted&&!x.mv&&!x.army&&x.cap===undefined&&!C[x.c].auto).length;if(idle&&!confirm(`還有 ${idle} 位武將尚未行動，確定結束回合？`))return;
 C.filter(c=>c.o===me&&c.auto).forEach(delegRun);runMonth(true)}
 function runMonth(withUI){const before=stat();log(`<span class="hd">=== ${year}年${month}月　電腦行動 ===</span>`);
-FALL.filter(f=>f!==me).forEach(f=>{if(alive(f)){aiDip(f);aiTurn(f)}});
-economy();O.forEach(o=>o.acted=false);monthly();
+FALL.filter(f=>me<0||CTRL[f]==='ai').forEach(f=>{if(alive(f)){aiDip(f);aiTurn(f)}});
+economy();O.forEach(o=>o.acted=false);monthly();ensureLords();DIPB={0:CFG.dipPerMonth,1:CFG.dipPerMonth,2:CFG.dipPerMonth,3:CFG.dipPerMonth};
 log(`<span class="hd">--- ${year}年${month}月（你的回合）天氣：${wind>0?'東風':weather} ---</span>`);checkEnd();
 if(!withUI||quiet)return;const after=stat();draw();show();
 let h=`<h3>${year}年${month}月 回合摘要</h3><table><tr><th>勢力</th><th>城池</th><th>兵力</th><th>金</th></tr>`;
@@ -934,6 +941,115 @@ function demoSpeedToggle(){demoSpeed=demoSpeed===1500?700:demoSpeed===700?2600:1
 function endDemo(){if(demoTimer)clearInterval(demoTimer);demoTimer=null;DEMO=false;const b=document.getElementById('demoBar');if(b)b.style.display='none';
 if(C&&!over)log('🎬 觀戰演示結束。',true)}
 function exitDemo(){endDemo();toMenu()}
+
+// ===== Agent 接口 window.SGS（多個 Agent 分別操控不同勢力）=====
+let CTRL={0:'ai',1:'human',2:'ai',3:'ai'},INBOX={0:[],1:[],2:[],3:[]},inboxSeq=0,DIPB={0:2,1:2,2:2,3:2},SGS_SWAP=false,GATE=true,gatePending=false;
+function withFaction(f,fn){const om=me,od=dipLeft;DIPB[om]=od;me=f;dipLeft=DIPB[f]===undefined?CFG.dipPerMonth:DIPB[f];SGS_SWAP=true;
+try{return fn()}finally{DIPB[f]=dipLeft;me=om;dipLeft=od;SGS_SWAP=false;draw();show()}}
+function sgsLogLines(){const el=document.getElementById('log');const t=el&&el.innerText?el.innerText:'';return t?t.split('\n').filter(Boolean):[]}
+function sgsOfficer(x){const st=x.dead?'陣亡':x.cap!==undefined?'俘虜（被 '+F[x.cap].n+' 扣押）':x.army?'出征中':x.mv?'移動中（往 '+C[x.mv.to].n+'，剩 '+x.mv.left+' 月）':x.o<0?(x.found?'在野（已發現）':'未現世'):(x.acted?'已行動':'待命');
+return{i:O.indexOf(x),n:x.n,f:x.o,c:x.c,war:x.war,int:x.int,pol:x.pol,loy:x.loy,tr:x.tr,age:Math.max(1,year-(x.birth||190)+1),amb:x.amb||0,xp:x.xp||0,item:itemOf(O.indexOf(x)),status:st}}
+function sgsState(f){if(!C)return{started:false};const pf=f===undefined?me:f,camps=AR.filter(a=>a.sg&&!a.dead);
+const campOf=id=>camps.find(a=>a.to===id);
+return{started:true,version:'18',year,month,season:SEASON[month-1],weather,wind,turn,over,winner:over?(FALL.find(alive)!==undefined?FALL.find(alive):null):null,
+you:pf,control:{...CTRL},dipLeft:DIPB[pf],
+factions:FALL.filter(alive).map(g=>({f:g,n:F[g].n,cities:C.filter(c=>c.o===g).length,troops:C.filter(c=>c.o===g).reduce((s,c)=>s+Math.floor(c.troops),0),gold:C.filter(c=>c.o===g).reduce((s,c)=>s+Math.floor(c.gold),0),food:C.filter(c=>c.o===g).reduce((s,c)=>s+Math.floor(c.food),0),scholars:SCH[g],tech:TECH[g].slice(),modern:MODTECH.filter(m=>hasMod(g,m.k)).map(m=>m.k),lord:O[lord[g]]?O[lord[g]].n:null,control:CTRL[g]})),
+cities:C.map(c=>({id:c.id,n:c.n,o:c.o,ownerName:F[c.o].n,troops:Math.floor(c.troops),gold:Math.floor(c.gold),food:Math.floor(c.food),farm:c.farm,com:c.com,order:c.order,mor:c.mor,unit:c.unit,terr:c.terr,auto:!!c.auto,adj:c.adj.slice(),besiegedBy:campOf(c.id)?campOf(c.id).f:null,campTroops:campOf(c.id)?Math.floor(campOf(c.id).n):0,officers:offs(c.id,c.o).map(x=>x.n)})),
+officers:O.map(sgsOfficer),
+armies:AR.filter(a=>!a.dead).map(a=>({from:a.from,to:a.to,fromName:C[a.from].n,toName:C[a.to].n,left:a.left,n:Math.floor(a.n),f:a.f,siege:!!a.sg,form:a.form})),
+convoys:DL.map(d=>({from:d.from,to:d.to,left:d.left,gold:d.g,food:d.fd,troops:d.t})),
+diplomacy:FALL.filter(alive).flatMap(a=>FALL.filter(b=>b>a&&alive(b)).map(b=>({a,b,fav:Math.round(dip(a,b).fav),state:dip(a,b).s,stateName:['戰爭','停戰','同盟'][dip(a,b).s],months:dip(a,b).m}))),
+research:{basic:(RDQ||[]).filter(r=>r.f===pf).map(r=>({track:r.k,left:r.left})),modern:(MODQ||[]).filter(q=>q.f===pf).map(q=>({node:q.k,left:q.left}))},
+inbox:(INBOX[pf]||[]).map(m=>({...m})),
+pendingEvent:(pf===me&&EVQ.length)?{event:EVQ[0].k,city:EVQ[0].c,options:EVCHOICE[EVQ[0].k].map(op=>typeof op==='string'?op:op[0])}:null,
+quest:quest?{kind:quest.k,left:quest.left}:null,
+log:sgsLogLines().slice(-25)}}
+function sgsActions(f){const cam=me;return withFaction(f,()=>{const acts=[];if(!C||over)return acts;
+const idle=O.filter(x=>x.o===me&&!x.dead&&!x.acted&&!x.mv&&!x.army&&x.cap===undefined&&C[x.c]&&!C[x.c].auto);
+idle.forEach(o=>{const i=O.indexOf(o),c=C[o.c],base={type:'cmd',officer:i,officerName:o.n,city:o.c,cityName:c.n};
+['farm','com','patrol','train','draft','search','reward'].forEach(t=>acts.push({...base,cmd:t}));
+if(o.int>=75&&SCH[me]<30)acts.push({...base,cmd:'school'});
+if(o.int>=90){acts.push({...base,cmd:'wind'});acts.push({...base,cmd:'rain'})}
+TECH[me].forEach((lv,k)=>{if(lv<5&&!RDQ.some(r=>r.f===me&&r.k===k))acts.push({...base,cmd:'rd',track:k,trackName:TECHNAME[k][0],level:lv,cost:200+lv*150})});
+if(o.int>=85)MODTECH.forEach(m=>{if(!hasMod(me,m.k)&&(!m.pre||hasMod(me,m.pre))&&SCH[me]>=m.sch&&!MODQ.some(q=>q.f===me&&q.k===m.k))acts.push({...base,cmd:'mod',node:m.k,nodeName:m.n,cost:m.cost,months:m.mo,scholarsNeeded:m.sch})});
+offs(c.id,me).filter(x=>x!==o).forEach(x=>acts.push({...base,cmd:'teach',officerTarget:O.indexOf(x),officerTargetName:x.n}));
+O.filter(x=>x.o<0&&x.found&&!x.dead).forEach(x=>acts.push({...base,cmd:'recruit',officerTarget:O.indexOf(x),officerTargetName:x.n,targetCity:x.c,targetCityName:C[x.c].n}));
+C.filter(t=>t.o===me&&t.id!==c.id).forEach(t=>{acts.push({...base,cmd:'go',target:t.id,targetName:t.n,months:pathLen(c.id,t.id,me)});
+acts.push({...base,cmd:'move',target:t.id,targetName:t.n,gold:0,food:0,troops:0,note:'輸送物資/兵力：修改 gold/food/troops 後傳回 act'})});
+c.adj.map(k=>C[k]).filter(t=>t.o>=0&&t.o!==me).forEach(t=>{const treaty=dip(me,t.o).s;
+acts.push({...base,cmd:'attack',target:t.id,targetName:t.n,troops:Math.max(200,Math.floor((c.troops-100)*0.6)),unit:bestUnit(t,me),pre:0,mode:0,form:0,deps:[],treaty,treatyName:['戰爭','停戰','同盟'][treaty]});
+['rumor','defect','discord','fire'].forEach(t2=>acts.push({...base,cmd:t2,target:t.id,targetName:t.n}));
+if(o.int>=88||['臥龍','鬼才','鳳雛'].includes(o.tr)){acts.push({...base,cmd:'bolt',target:t.id,targetName:t.n});acts.push({...base,cmd:'hex',target:t.id,targetName:t.n})}});
+});
+O.filter(x=>x.cap===me&&!x.dead).forEach(x=>{['rec','rel','exe'].forEach(a2=>acts.push({type:'cmd',cmd:'cap',officer:O.indexOf(x),officerName:x.n,action:a2,city:x.c,cityName:C[x.c].n}))});
+AR.filter(a=>a.sg&&!a.dead&&C[a.to].o===me).forEach(a=>acts.push({type:'cmd',cmd:'sortie',city:a.to,targetName:C[a.to].n}));
+if(dipLeft>0)FALL.filter(g=>g!==me&&alive(g)).forEach(g=>{['gift','truce','ally','break','joint'].forEach(k=>acts.push({type:'dip',faction:g,factionName:F[g].n,kind:k}))});
+(INBOX[me]||[]).forEach(m=>{acts.push({type:'dipReply',id:m.id,from:m.from,fromName:F[m.from].n,kind:m.kind,accept:true});acts.push({type:'dipReply',id:m.id,from:m.from,fromName:F[m.from].n,kind:m.kind,accept:false})});
+if(f===cam&&EVQ.length)EVCHOICE[EVQ[0].k].forEach((op,ix)=>acts.push({type:'event',choice:ix,label:typeof op==='string'?op:op[0],event:EVQ[0].k}));
+return acts})}
+function sgsDispatch(f,a){const fail=m=>{throw new Error(m)};
+if(!a||!a.type)fail('缺少 action.type');
+if(a.type==='end')fail('結束回合請呼叫 SGS.advance()');
+if(a.type==='event'){if(f!==me&&false)fail('事件只屬於人類勢力');if(!EVQ.length)fail('目前沒有待決事件');evChoose(a.choice||0);return}
+if(a.type==='dipReply'){const ix=(INBOX[f]||[]).findIndex(m=>m.id===a.id);if(ix<0)fail('找不到提議 id='+a.id);const m=INBOX[f].splice(ix,1)[0];
+if(a.accept){if(m.kind==='truce')setDip(m.from,f,1,CFG.truceMonths);else setDip(m.from,f,2,0);favAdd(m.from,f,5);log(`${m.kind==='truce'?'🕊':'🤝'} ${F[m.from].n}與${F[f].n}${m.kind==='truce'?'停戰':'結盟'}（Agent 接受提議）。`,m.from===me||f===me)}
+else log(`${F[f].n}拒絕了${F[m.from].n}的${m.kind==='truce'?'停戰':'結盟'}提議。`,m.from===me||f===me);return}
+if(a.type==='dip'){if(!alive(a.faction)||a.faction===f)fail('外交對象不合法');dipAct(a.faction,a.kind);return}
+if(a.type!=='cmd')fail('未知 type：'+a.type);
+const o=O[a.officer];if(!o)fail('武將不存在：'+a.officer);
+if(a.cmd==='cap'){if(o.cap!==me)fail(o.n+' 不是你扣押的俘虜');capAct(a.officer,a.action);return}
+if(o.o!==me)fail(o.n+' 不屬於 '+F[f].n);
+if(o.dead||o.acted||o.mv||o.army||o.cap!==undefined)fail(o.n+' 目前無法行動');
+const c=C[o.c],i=a.officer;
+if(['farm','com','patrol','train','draft','search','reward','school','wind','rain'].includes(a.cmd)){cmd(i,a.cmd);return}
+if(a.cmd==='recruit'){const x=O[a.officerTarget];if(!x||x.o>=0||!x.found)fail('登用對象不合法');if(c.gold<CFG.cost.recruit)fail('金不足');doRecruit(o,x);draw();show();return}
+if(a.cmd==='teach'){teachPick(i,a.officerTarget);return}
+if(a.cmd==='rd'){rdStart(i,a.track);return}
+if(a.cmd==='mod'){rdModStart(i,a.node);return}
+if(a.cmd==='item'){if(a.item)itemGive(i,a.item);else itemTake(i);return}
+if(a.cmd==='sortie'){sortieBtn(a.city!==undefined?a.city:o.c);return}
+const to=C[a.target];if(!to)fail('目標城不存在：'+a.target);
+if(a.cmd==='go'){pend={c:o.c,i,t:'go'};doTarget(pend,to.id);return}
+if(a.cmd==='move'){if(to.o!==me)fail('輸送目標必須是自城');const g=Math.max(0,Math.min(a.gold||0,Math.floor(c.gold))),fd=Math.max(0,Math.min(a.food||0,Math.floor(c.food))),t=Math.max(0,Math.min(a.troops||0,Math.max(0,Math.floor(c.troops)-100)));
+c.gold-=g;c.food-=fd;c.troops-=t;const tmo=pathLen(c.id,to.id,me);
+if(tmo<=1){to.gold+=g;to.food+=fd;to.troops+=t;done(o,`${o.n}將物資與兵力（金 ${g}、糧 ${fd}、兵 ${t}）輸送至${to.n}。`)}
+else{DL.push({to:to.id,from:c.id,g,fd,t,left:tmo,tot:tmo,fac:me});done(o,`${o.n}押運物資與兵力（金 ${g}、糧 ${fd}、兵 ${t}）前往${to.n}——路程 ${tmo} 個月。`)}return}
+if(a.cmd==='attack'){if(to.o===me)fail('不能攻擊自城');const s=dip(me,to.o).s;
+if(s!==0){if(!a.breakTreaty)fail('與 '+F[to.o].n+' 為'+['','停戰','同盟'][s]+'狀態，傳 breakTreaty:true 才能破約進攻');setDip(me,to.o,0,0);favAdd(me,to.o,-30);log(`⚠ ${F[me].n}撕毀與${F[to.o].n}的條約！`,true)}
+const party=[o,...(a.deps||[]).map(d=>O[d]).filter(x=>x&&x!==o&&x.o===me&&x.c===o.c&&!x.dead&&!x.acted&&!x.mv&&!x.army&&x.cap===undefined)].slice(0,3);
+launch(o,c,to,a.troops||Math.floor(c.troops*.6),a.unit===undefined?bestUnit(to,me):a.unit,a.pre||0,party,a.mode||0,a.form||0);autoSave();draw();show();return}
+if(['rumor','fire','defect','discord','bolt','hex'].includes(a.cmd)){pend={c:o.c,i,t:a.cmd};doTarget(pend,to.id);return}
+fail('未知指令：'+a.cmd)}
+function sgsAct(f,a){const before=sgsLogLines().length;
+try{withFaction(f,()=>sgsDispatch(f,a));const lines=sgsLogLines();return{ok:true,messages:lines.slice(before),state:sgsState(f)}}
+catch(e){return{ok:false,error:String(e&&e.message||e)}}}
+function showGate(){const b=document.getElementById('gateBar');if(!b)return;const t=document.getElementById('gateTxt');
+if(t)t.textContent=`🤖 Agent 請求推進——目前 ${year}年${month}月，你確認後才進入下一月。`;b.style.display='flex'}
+function hideGate(){const b=document.getElementById('gateBar');if(b)b.style.display='none'}
+function doAdvance(){DIPB[me]=dipLeft;runMonth(false);draw();show();return sgsState(me)}
+function sgsApprove(){if(!gatePending)return;gatePending=false;hideGate();doAdvance()}
+function sgsGateOff(){GATE=false;const was=gatePending;gatePending=false;hideGate();if(was)doAdvance();log('⏩ 已關閉逐月確認，Agent 可自由推進（SGS.gate(true) 可恢復）。',true)}
+const SGS_HELP=`三國志 Lite — Agent 接口（window.SGS）
+勢力編號：0 魏・1 蜀・2 吳・3 自立勢力（出現後）。
+開局：SGS.start(相機勢力=1, 劇本=0, 難度='normal') —— 相機勢力預設為人類（human），其餘為內建 AI（ai）。
+認領：SGS.claim(0) 把魏交給 Agent；SGS.release(0) 還給 AI。SGS.control() 查看操控表。
+每個 Agent 用自己的視角：const A=SGS.as(0); A.state() 讀局勢；A.actions() 列出本月全部合法動作（物件可直接傳回）；A.act(action) 執行；A.inbox() 看外交提議（用 act({type:'dipReply',id,accept}) 回覆）。
+推進：所有 Agent 下完令後，呼叫 SGS.advance() 結算一個月（ai 勢力由內建 AI 行動，agent 勢力只執行已下達的指令）。人類勢力按畫面「結束回合」亦可。
+逐月確認（預設開）：advance() 只送出請求並在頁面彈出確認條，人類點「進入下一月」才真正結算；回傳 {pending:true} 表示在等確認。SGS.gate(false) 關閉逐月確認、SGS.gate(true) 恢復；SGS.pending() 查待確認狀態；SGS.approve() 可由程式代替點擊確認。
+act 回傳 {ok:true, messages:[新戰報], state} 或 {ok:false, error}。ok 只表示指令已受理，成敗看 messages/state（與真人點按鈕同一套規則）。
+指令 cmd 一覽：farm/com/patrol/train/draft/search/reward/school/wind/rain（內政）、recruit 登用（officerTarget）、teach 傳授、rd/mod 研發（track/node）、go 移動、move 輸送（gold/food/troops）、attack 出征（target/troops/unit/pre/mode/form/deps，停戰/同盟目標需 breakTreaty:true）、rumor/fire/defect/discord/bolt/hex 計略、cap 俘虜處置（action: rec/rel/exe）、sortie 出城迎擊、item 配戴寶物。外交：{type:'dip', faction, kind:'gift|truce|ally|break|joint'}。
+注意：所有 Agent 必須共用同一個頁面實例（同一個瀏覽器分頁）；另開視窗是另一局。隨機事件抉擇只屬於相機（人類）勢力。`;
+window.SGS={version:'18',help:()=>SGS_HELP,
+start(f=1,sc=0,df='normal'){const s=document.getElementById('sc'),d=document.getElementById('df');if(s)s.value=String(sc);if(d)d.value=df;start(f);return sgsState(f)},
+claim(f){CTRL[f]='agent';return{...CTRL}},release(f){CTRL[f]=f===me?'human':'ai';return{...CTRL}},control(){return{...CTRL}},
+state(f){return sgsState(f)},actions(f){return sgsActions(f===undefined?me:f)},act(f,a){return sgsAct(f,a)},
+as(f){return{state:()=>sgsState(f),actions:()=>sgsActions(f),act:a=>sgsAct(f,a),inbox:()=>(INBOX[f]||[]).map(m=>({...m}))}},
+advance(){if(GATE){if(!gatePending){gatePending=true;showGate()}return{pending:true,message:'等待人類在頁面點「進入下一月」確認（或呼叫 SGS.approve()）',state:sgsState(me)}}return doAdvance()},
+approve(){if(!gatePending)return{ok:false,error:'目前沒有待確認的推進'};sgsApprove();return{ok:true,state:sgsState(me)}},
+pending(){return gatePending},
+gate(on){if(on===undefined)return GATE;GATE=!!on;if(!GATE&&gatePending){gatePending=false;hideGate();doAdvance()}return GATE},
+raw(){return snapshot()},load(j){restore(typeof j==='string'?JSON.parse(j):j);draw();show();return sgsState(me)},
+demo:{start:()=>startDemo(),stop:()=>endDemo()}};
 // ===== 模擬與自動平衡 =====
 function sandbox(fn){const bak=(C&&me>=0)?snapshot():null,qv=quiet;quiet=true;let r;try{r=fn()}finally{quiet=qv}
 if(bak)restore(bak,'模擬前的進度');else{C=null;O=null;me=-1;if(typeof document!=='undefined')menu()}return r}
@@ -1031,7 +1147,8 @@ function openHelp(){showModal(`<h3>📖 玩法說明</h3><div style="max-width:5
 <b>新制：</b>圍城斷糧（出征時選戰法）、陣型、法術（落雷／妖言／借風／祈雨，需高智）、傳授（培養新秀，有機會領悟特技）、武器研發（投入金研發，永久強化兵種）、俘虜（城破被俘者可勸降／釋放／斬首，也可能逃回）、相性（名將心向舊主，難策反、寧死不降）、自立（野心大又忠誠低的名將可能擁兵自立）、跨城登用（已發現的人才可從任何城池登用，他會自行趕來，需時按路程）。<br>
 <b>近代科技：</b>武將「興學」培養學者（智≥75），學者達標後在「研發」面板開啟不合史實的科技線：火藥→火炮→連發火銃、鐵道、電訊、鐵甲艦、飛行器、裝甲戰車。火器兵剋步兵、怕騎兵衝鋒，雨天火藥受潮。<br>
 <b>安全：</b>有自動存檔、3個存檔欄位、↩復原本回合、🔍自檢。<br>
-<b>自訂：</b>🛠武將編輯、🗺存檔編輯、⚙參數設定都可隨意調整。</div><br><button onclick="closeModal()">關閉</button>`)}
+<b>自訂：</b>🛠武將編輯、🗺存檔編輯、⚙參數設定都可隨意調整。<br>
+<b>Agent 接口：</b>開啟瀏覽器主控台（F12）使用 window.SGS——多個 Agent 可分別認領不同勢力（SGS.claim(勢力編號)），以 SGS.as(勢力).state()／actions()／act() 讀局勢與下令，SGS.advance() 推進月份；說明見 repo 的 AGENT_API.md。</div><br><button onclick="closeModal()">關閉</button>`)}
 (function(){try{const s=JSON.parse(ls.get('sgs_cfg')||'null');if(s){mergeCfg(CFG,s.cfg||{});(s.mul||[]).forEach((m,i)=>{if(SC[i]&&Array.isArray(m)&&m.length===3)SC[i].mul=m})}}catch(e){}
 try{const r=JSON.parse(ls.get('sgs_roster')||'null');if(Array.isArray(r)&&r.length>=3)ROSTER=r}catch(e){}})();
 autoOn=ls.get(SKEY)!=='0';updBtn();menu();

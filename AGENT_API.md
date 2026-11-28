@@ -1,0 +1,124 @@
+# 三國志 Lite — Agent 接口（window.SGS）
+
+讓外部 AI Agent 遊玩本遊戲的程式接口。多個 Agent 可以**同時接入、分別操控不同勢力**，人類可以在旁觀戰，並逐月確認推進速度。
+
+## 核心概念
+
+- **同一個頁面實例 = 一局遊戲。** 所有 Agent 必須共用同一個瀏覽器分頁（透過同一個 driver / CDP 連線呼叫 `window.SGS`）。另開視窗或分頁是另一局，狀態互不相通。
+- **勢力編號**：`0` 魏、`1` 蜀、`2` 吳、`3` 自立勢力（遊戲中出現後才存在）。
+- **操控模式**（`SGS.control()` 查看）：
+  - `human` — 相機勢力（開局所選），由人類在畫面上操作；
+  - `ai` — 內建 AI（預設的非人類勢力）；
+  - `agent` — 被 `SGS.claim(f)` 認領的勢力，由外部 Agent 下令。
+- **回合流程**：一個月內，各 Agent 透過 `act()` 自由下令（順序不限）；全部下完後呼叫 `SGS.advance()` 結算月份——`ai` 勢力由內建 AI 行動、`agent` 勢力只執行已下達的指令、`human` 勢力等待人類在畫面操作。
+- **逐月確認（預設開啟）**：`advance()` 不會直接結算，而是送出請求並在頁面頂部彈出確認條，人類點「▶ 進入下一月」才真正進入下一月，回傳 `{pending:true}` 表示正在等確認。人類也可以在確認條上一鍵「不再逐月確認」。程式端：`SGS.gate(false)` 關閉、`SGS.gate(true)` 恢復、`SGS.pending()` 查詢、`SGS.approve()` 代替點擊確認。
+
+## 快速開始（瀏覽器主控台）
+
+```js
+SGS.start(1, 0, 'normal');   // 以蜀為相機勢力開局（劇本 0=190年）
+SGS.claim(0);                // 魏 → 交給 Agent A
+SGS.claim(2);                // 吳 → 交給 Agent B
+const wei = SGS.as(0);
+wei.state();                 // 讀局勢
+const acts = wei.actions();  // 本月全部合法動作（物件可直接傳回）
+wei.act(acts.find(a => a.cmd === 'farm'));
+SGS.advance();               // 請求進入下一月（預設等人類確認）
+```
+
+## API 一覽
+
+| 呼叫 | 說明 |
+|---|---|
+| `SGS.help()` | 回傳接口說明文字 |
+| `SGS.start(f, scenario, diff)` | 開新局；`f` 為相機（人類）勢力，`scenario` 0/1/2 = 190/200/208，`diff` `'easy'/'normal'/'hard'` |
+| `SGS.claim(f)` / `SGS.release(f)` | 認領勢力給 Agent / 還給 AI（相機勢力還給人類） |
+| `SGS.control()` | 回傳操控表，如 `{0:'agent',1:'human',2:'ai',3:'ai'}` |
+| `SGS.state(f)` | 全局狀態（見下）；`f` 省略 = 相機勢力視角 |
+| `SGS.as(f)` | 回傳勢力專屬介面 `{state(), actions(), act(a), inbox()}` |
+| `SGS.actions(f)` | 該勢力本月全部合法動作 |
+| `SGS.act(f, a)` | 以勢力 `f` 執行作 `a` |
+| `SGS.advance()` | 結算一個月（受逐月確認閘門控管） |
+| `SGS.approve()` / `SGS.pending()` / `SGS.gate(on?)` | 確認推進 / 查詢待確認 / 開關閘門 |
+| `SGS.raw()` / `SGS.load(json)` | 完整存檔快照 / 載入快照 |
+| `SGS.demo.start()` / `SGS.demo.stop()` | 觀戰演示（內建 AI 對戰）開/關 |
+
+### state() 回傳結構（節錄）
+
+```jsonc
+{
+  "year": 190, "month": 3, "season": "春", "weather": "晴", "wind": 0,
+  "over": false, "winner": null,
+  "you": 0, "control": {"0":"agent","1":"human","2":"ai","3":"ai"}, "dipLeft": 2,
+  "factions": [{"f":0,"n":"魏","cities":4,"troops":12000,"gold":3000,"food":9000,
+                "scholars":0,"tech":[0,0,0,0],"modern":[],"lord":"曹操","control":"agent"}],
+  "cities": [{"id":5,"n":"成都","o":1,"troops":3000,"gold":800,"food":4000,"farm":60,"com":55,
+              "order":80,"mor":70,"unit":0,"terr":"平原","adj":[4,6,9],"besiegedBy":null,"officers":["劉備","關羽"]}],
+  "officers": [{"i":6,"n":"關羽","f":1,"c":5,"war":97,"int":75,"pol":62,"loy":100,"tr":"萬人敵",
+                "age":30,"amb":10,"xp":0,"item":"青龍偃月刀","status":"待命"}],
+  "armies": [{"from":5,"to":6,"left":1,"n":3000,"f":1,"siege":false,"form":0}],
+  "convoys": [], "diplomacy": [{"a":0,"b":1,"fav":40,"state":0,"stateName":"戰爭","months":0}],
+  "research": {"basic":[],"modern":[]},
+  "inbox": [{"id":1,"from":1,"kind":"truce","turn":12}],
+  "pendingEvent": null, "quest": null,
+  "log": ["最近 25 條戰報（純文字）"]
+}
+```
+
+武將 `status` 可能值：`待命`、`已行動`、`移動中（…）`、`出征中`、`俘虜（被 X 扣押）`、`在野（已發現）`、`未現世`、`陣亡`。
+
+### act() 與動作格式
+
+`actions()` 回傳的每個物件都可以原樣傳給 `act()`（可先修改參數）。回傳：
+
+- 成功受理：`{ok:true, messages:[本次新產生的戰報], state:{…}}`
+- 拒絕：`{ok:false, error:"原因"}`
+
+注意 `ok:true` 只表示指令已受理並按真人點按鈕的同一套規則執行；成敗（登用被拒、計略被識破等）看 `messages` 與 `state`。
+
+| 動作 | 格式 | 說明 |
+|---|---|---|
+| 內政 | `{type:'cmd', officer, cmd:'farm'}` | `farm` 開墾 / `com` 商業 / `patrol` 巡查 / `train` 訓練 / `draft` 徵兵 / `search` 探索 / `reward` 賞賜 / `school` 興學（智≥75）/ `wind` 借東風 / `rain` 祈雨（智≥90） |
+| 登用 | `{type:'cmd', officer, cmd:'recruit', officerTarget}` | 登用任何城中已發現的在野人才，對方會自行趕來 |
+| 傳授 | `{type:'cmd', officer, cmd:'teach', officerTarget}` | 同城武將傳授經驗 |
+| 研發 | `{type:'cmd', officer, cmd:'rd', track}` / `{cmd:'mod', node}` | 基礎研發 track 0–3（弓弩/騎兵/攻城/守城）；近代科技 node：`gun` 火藥、`cannon` 火炮、`repeater` 連發火銃、`rail` 鐵道、`tele` 電訊、`ironship` 鐵甲艦、`air` 飛行器、`tank` 裝甲戰車（需學者數與前置） |
+| 移動 | `{type:'cmd', officer, cmd:'go', target}` | 武將移動到自城（按路程耗時） |
+| 輸送 | `{type:'cmd', officer, cmd:'move', target, gold, food, troops}` | 向自城輸送物資/兵力 |
+| 出征 | `{type:'cmd', officer, cmd:'attack', target, troops, unit, pre, mode, form, deps}` | `unit` 0 步/1 騎/2 弓/3 火器；`pre` 0 無/1 火攻/2 伏兵/3 決鬥；`mode` 0 野戰/1 圍城；`form` 0–5 陣型；`deps` 最多 2 名副將編號。攻擊停戰/同盟目標需加 `breakTreaty:true`（破約降好感） |
+| 計略 | `{type:'cmd', officer, cmd:'rumor', target}` | `rumor` 流言 / `fire` 火計 / `defect` 策反 / `discord` 離間 / `bolt` 落雷 / `hex` 妖言（後二者需智≥88 或特定特技） |
+| 俘虜 | `{type:'cmd', officer:俘虜編號, cmd:'cap', action:'rec'}` | `rec` 勸降 / `rel` 釋放 / `exe` 斬首 |
+| 迎擊 | `{type:'cmd', officer, cmd:'sortie', city}` | 被圍城池出城迎擊圍軍 |
+| 寶物 | `{type:'cmd', officer, cmd:'item', item:'寶物名'}` | 配戴；不帶 `item` 為卸下 |
+| 外交 | `{type:'dip', faction, kind}` | `gift` 贈金 / `truce` 停戰 / `ally` 同盟 / `break` 破約 / `joint` 共同對敵；每勢力每月有獨立外交次數 |
+| 回覆提議 | `{type:'dipReply', id, accept:true/false}` | 回覆 `inbox()` 中的提議（其他勢力向你提出停戰/結盟時入箱，不再擲骰決定） |
+| 事件抉擇 | `{type:'event', choice}` | 僅相機（人類）勢力有隨機事件抉擇 |
+
+## 多 Agent 裁判（referee）範例
+
+一個 driver 程序持有頁面，逐月向各 Agent 索取決策（Agent 可以是 LLM API、規則程式等）：
+
+```python
+# pip install playwright && playwright install chromium
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as p:
+    page = p.chromium.launch().new_page()
+    page.goto('file:///path/to/sangokushi_lite_zh.html')
+    page.evaluate("SGS.start(1, 0, 'normal'); SGS.claim(0); SGS.claim(2); SGS.gate(false)")
+    agents = {0: my_llm_agent, 2: my_rule_agent}   # 各自的決策函數
+    while not page.evaluate("SGS.state().over"):
+        for f, agent in agents.items():
+            view = page.evaluate(f"SGS.as({f}).actions()")
+            for action in agent.decide(page.evaluate(f"SGS.as({f}).state()"), view):
+                page.evaluate(f"SGS.as({f}).act({action!r})".replace("'", '"'))
+        page.evaluate("SGS.advance()")
+```
+
+若想邊看邊玩，把 `SGS.gate(false)` 去掉：每個月都會停下來等你在頁面點「進入下一月」，你也可以隨時點開城池、武將卡查看局勢。
+
+## 限制與備註
+
+- 隨機事件抉擇只屬於相機（人類）勢力；Agent 勢力的城市發生事件時自動按預設處理（與 AI 勢力相同）。
+- Agent 勢力不會被內建 AI 代打：沒下達的指令就等於按兵不動，記得每個月都要給指令（或用 `release()` 還給 AI）。
+- 觀戰演示（`SGS.demo`）與 Agent 接口互斥使用：演示中不要 claim/advance。
+- 接口版本：`SGS.version`（目前 `'18'`）。
