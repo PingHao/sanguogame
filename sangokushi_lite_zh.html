@@ -211,7 +211,7 @@ d.C.forEach((c,i)=>{c.terr=CN[i][3];c.unit=UNIT0[c.terr];c.auto=false});d.O.forE
 ON.slice(d.O.length).forEach(x=>d.O.push(mkO(x)));d.v=2}if(d.v===2){d.TR=null;d.quest=null;d.v=3}if(d.v===3){d.chron=[];d.v=4}if(d.v===4){d.v=5}return d}
 function restore(s,msg){const d=migrate(JSON.parse(s));
 if(!d||d.v!==5||!Array.isArray(d.C)||d.C.length!==CN.length||!Array.isArray(d.O)||![0,1,2].includes(d.me))throw new Error('格式錯誤');
-C=d.C;O=d.O;me=d.me;month=clamp(+d.month,1,12,1);year=d.year||190;over=!!d.over;D=d.D||{};lord=Array.isArray(d.lord)?d.lord:[0,5,10];turn=d.turn||0;wind=d.wind||0;weather=d.weather||'晴';dipLeft=d.dipLeft||0;customUsed=!!d.customUsed;diff=CFG.diff[d.diff]?d.diff:'normal';sc=d.sc||0;sel=null;pend=null;flash={};arrows=[];
+C=d.C;O=d.O;me=d.me;month=clamp(+d.month,1,12,1);year=d.year||190;over=!!d.over;D=d.D||{};lord=Array.isArray(d.lord)?d.lord:[0,5,10];turn=d.turn||0;wind=d.wind||0;weather=d.weather||'晴';dipLeft=d.dipLeft||0;customUsed=!!d.customUsed;diff=CFG.diff[d.diff]?d.diff:'normal';sc=d.sc||0;sel=null;pend=null;atkUI=null;flash={};arrows=[];
 TR=(d.TR&&typeof d.TR==='object')?d.TR:freshTR();{const ft=freshTR();Object.keys(ft).forEach(k=>{if(!TR[k])TR[k]=ft[k]})}quest=d.quest||null;chron=Array.isArray(d.chron)?d.chron:[];
 fixOfficers();ensureLords();const bad=selfCheck(true);document.getElementById('log').innerHTML='';log(`已讀取${msg}（${d.t||''}）：你是「${F[me].n}」，${year}年${month}月。`);if(bad.length)log(`🔍 讀檔時自動修復了 ${bad.length} 項資料問題。`);turnStart=snapshot();draw();show()}
 function autoSave(){if(!autoOn||!C||me<0||quiet)return;if(ls.set(AKEY,snapshot()))document.getElementById('auto').textContent='自動存檔 '+new Date().toLocaleTimeString()}
@@ -243,7 +243,7 @@ chronicle(`${SC[sc].n}——${F[f].n}建旗立業，志在天下。`);
 showModal(`<h3>📖 ${SC[sc].n}</h3><div style="max-width:520px;line-height:1.95;font-size:15.5px">${PRO[sc]}</div><br><button onclick="closeModal()">⚔ 開戰</button>`);
 if(typeof Image!=='undefined')['img/event_guandu.jpg','img/event_chibi.jpg'].forEach(u=>{const im=new Image();im.src=u});
 turnStart=snapshot();draw();show();autoSave()}
-function initGame(f,s,df){me=f;sc=s;diff=df;const S=SC[s],st=CFG.start;year=S.y;month=S.m;over=false;sel=null;pend=null;D={};lord=[0,5,10];turn=0;wind=0;weather='晴';dipLeft=CFG.dipPerMonth;customUsed=false;propAt={};autopilot=false;flash={};arrows=[];
+function initGame(f,s,df){me=f;sc=s;diff=df;const S=SC[s],st=CFG.start;year=S.y;month=S.m;over=false;sel=null;pend=null;atkUI=null;D={};lord=[0,5,10];turn=0;wind=0;weather='晴';dipLeft=CFG.dipPerMonth;customUsed=false;propAt={};autopilot=false;flash={};arrows=[];
 C=CN.map((c,i)=>({id:i,n:c[0],x:c[1],y:c[2],terr:c[3],unit:UNIT0[c[3]],o:S.own[i],gold:st.gold,food:st.food,troops:st.troops,farm:st.farm,com:st.com,order:st.order,adj:[],auto:false}));
 E.forEach(([a,b])=>{C[a].adj.push(b);C[b].adj.push(a)});C.forEach(c=>{c.troops=Math.round(c.troops*S.mul[c.o]);c.gold=Math.round(c.gold*S.mul[c.o])});
 O=ROSTER.map(mkO);fixOfficers();ensureLords();TR=freshTR();quest=null;chron=[];
@@ -332,14 +332,33 @@ if(R()<o.int/150-x.loy/150+.2+(o.tr==='神算'?.1:0)-(bond(x)?.2:0)){x.o=me;x.c=
 else if(t==='discord'){const others=[0,1,2].filter(g=>g!==me&&g!==to.o&&alive(g));if(!others.length){log('已沒有第三方勢力可挑撥。');return}if(!pay(from,CFG.cost.discord))return;
 const g=rnd(others);if(R()<.35+o.int/250+(o.tr==='神算'?.1:0)){setDip(to.o,g,0,0);favAdd(to.o,g,-30);done(o,`二虎競食成功！${F[to.o].n}與${F[g].n}反目成仇。`)}else done(o,'二虎競食之計被識破。')}
 else if(t==='attack'){const max=Math.floor(from.troops-100);if(max<200){log('兵力不足。');return}
-const mates=offs(from.id,me).filter(x=>x!==o&&!x.acted);let party=[o];
-if(mates.length){const pk=prompt(`偕同出征的副將（主將：${o.n}；每位副將攻擊 +5%，副將特技亦生效，最多 2 位）\n`+mates.map((x,j)=>`${j}：${x.n}（武${x.war} 智${x.int}${x.tr?' '+x.tr:''}）`).join('\n')+`\n輸入編號（多個以逗號分隔），留空＝主將單獨出征`,'');
-if(pk){const picked=[...new Set(pk.split(/[,，\s]+/).map(s=>parseInt(s)).filter(j=>j>=0&&j<mates.length))].slice(0,2);party=[o,...picked.map(j=>mates[j])]}}
-const n=parseInt(prompt('出征兵力（200～'+max+'）',Math.floor(max*.8)));if(!n||n<200||n>max)return;if(from.food<n/3){log('兵糧不足（需要 '+(n/3|0)+'）。');return}
-const rec=bestUnit(to);let u=parseInt(prompt(`兵種：0步兵 1騎兵 2弓兵\n敵軍守兵：${U[to.unit]}（${to.terr}）\n建議：${rec}（${U[rec]}）`,rec));if(![0,1,2].includes(u))u=rec;
-let pre=parseInt(prompt(`戰前計略（天氣：${wind>0?'東風':weather}）\n0 無\n1 火計（${CFG.cost.fire}金，削減守軍，雨天易失敗）\n2 伏兵（${CFG.cost.ambush}金，看雙方智力，成功則首輪大優勢，失敗則受挫）\n3 激將（免費，逼對方主將單挑）`,'0'));if(![0,1,2,3].includes(pre))pre=0;
+openAttack(o,from,to,max)}}
+let atkUI=null;
+function openAttack(o,from,to,max){const mates=offs(from.id,me).filter(x=>x!==o&&!x.acted),rec=bestUnit(to);
+atkUI={oi:O.indexOf(o),from:from.id,to:to.id,n:Math.floor(max*.8),u:rec,pre:0,deps:[]};
+showModal(`<h3>⚔ 出征：${from.n} → ${to.n}</h3>
+<div>主將：<b>${o.n}</b>（武${o.war} 智${o.int}${o.tr?' '+o.tr:''}）　敵軍：${U[to.unit]} ${to.troops|0}（${to.terr}）</div>
+<div style="margin-top:8px">副將（點選切換，最多 2 位；每位攻擊 +5%，特技亦生效）：</div>
+<div>${mates.length?mates.map(x=>`<button id="atkDep${O.indexOf(x)}" onclick="atkDep(${O.indexOf(x)})">${x.n}（武${x.war} 智${x.int}${x.tr?' '+x.tr:''}）</button>`).join(' '):'（同城沒有可偕同出征的武將）'}</div>
+<div style="margin-top:8px">兵力：<input type="range" min="200" max="${max}" step="50" value="${atkUI.n}" oninput="atkTroops(this.value)" style="width:50%;vertical-align:middle"> <b id="atkN">${atkUI.n}</b>（兵糧需 <span id="atkF">${Math.ceil(atkUI.n/3)}</span>，現有 ${from.food|0}）</div>
+<div style="margin-top:8px">兵種：${[0,1,2].map(u=>`<button id="atkU${u}" onclick="atkUnit(${u})">${U[u]}${u===rec?'（建議）':''}</button>`).join(' ')}</div>
+<div style="margin-top:8px">戰前計略（天氣：${wind>0?'東風':weather}）：${['無','火計','伏兵','激將'].map((s,p)=>`<button id="atkP${p}" onclick="atkPre(${p})">${s}${p===1?'（'+CFG.cost.fire+'金）':p===2?'（'+CFG.cost.ambush+'金）':''}</button>`).join(' ')}</div>
+<div style="margin-top:12px"><button onclick="atkGo()" style="font-weight:bold">出擊</button> <button onclick="atkCancel()">取消</button></div>`);atkPaint()}
+function atkPaint(){if(!atkUI)return;
+O.forEach((x,i)=>{const b=document.getElementById('atkDep'+i);if(b){const on=atkUI.deps.includes(i);b.style.background=on?'#8a6d1f':'';b.style.color=on?'#ffe9a0':''}});
+[0,1,2].forEach(u=>{const b=document.getElementById('atkU'+u);if(b)b.style.outline=atkUI.u===u?'2px solid #ffd36b':'none'});
+[0,1,2,3].forEach(p=>{const b=document.getElementById('atkP'+p);if(b)b.style.outline=atkUI.pre===p?'2px solid #ffd36b':'none'})}
+function atkDep(i){if(!atkUI)return;const k=atkUI.deps.indexOf(i);if(k>=0)atkUI.deps.splice(k,1);else{if(atkUI.deps.length>=2)return;atkUI.deps.push(i)}atkPaint()}
+function atkUnit(u){if(atkUI){atkUI.u=u;atkPaint()}}
+function atkPre(p){if(atkUI){atkUI.pre=p;atkPaint()}}
+function atkTroops(v){if(!atkUI)return;atkUI.n=parseInt(v);const e=document.getElementById('atkN');if(e)e.textContent=atkUI.n;const f=document.getElementById('atkF');if(f)f.textContent=Math.ceil(atkUI.n/3)}
+function atkCancel(){atkUI=null;closeModal()}
+function atkGo(){if(!atkUI)return;const o=O[atkUI.oi],from=C[atkUI.from],to=C[atkUI.to],n=atkUI.n,u=atkUI.u;let pre=atkUI.pre;
+if(!o||o.dead||o.acted||o.c!==from.id){atkCancel();draw();show();return}
+if(from.food<n/3){log('兵糧不足（需要 '+(n/3|0)+'）。');return}
 const need=pre===1?CFG.cost.fire:pre===2?CFG.cost.ambush:0;if(from.gold<need){log('金不足，改為無計略出擊。');pre=0}
-launch(o,from,to,n,u,pre,party);autoSave()}}
+const party=[o,...atkUI.deps.map(i=>O[i]).filter(x=>x&&!x.dead&&!x.acted&&x.c===from.id&&x.o===me)];
+atkUI=null;closeModal();launch(o,from,to,n,u,pre,party);autoSave();draw();show()}
 function hostileOk(a,b,canBreak){const s=dip(a,b).s;if(s===0)return true;
 if(canBreak&&ask(()=>confirm(`目前與${F[b].n}為${s===1?'停戰':'同盟'}狀態，進攻將破約並大降好感。確定？`),false)){setDip(a,b,0,0);favAdd(a,b,-30);[0,1,2].forEach(g=>{if(g!==a&&g!==b)favAdd(a,g,-5)});log(`⚠ ${F[a].n}撕毀與${F[b].n}的條約！`);return true}
 if(!canBreak)log(`與${F[b].n}為${s===1?'停戰':'同盟'}關係，無法對其用計。`);return false}
