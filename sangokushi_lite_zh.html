@@ -1198,7 +1198,7 @@ function sgsOfficer(x){const st=x.dead?'陣亡':x.cap!==undefined?'俘虜（被 
 return{i:O.indexOf(x),n:x.n,f:x.o,c:x.c,war:x.war,int:x.int,pol:x.pol,loy:x.loy,tr:x.tr,age:Math.max(1,year-(x.birth||190)+1),amb:x.amb||0,xp:x.xp||0,item:itemOf(O.indexOf(x)),status:st}}
 function sgsState(f){if(!C)return{started:false};const pf=f===undefined?me:f,camps=AR.filter(a=>a.sg&&!a.dead);
 const campOf=id=>camps.find(a=>a.to===id);
-return{started:true,version:'18',year,month,season:SEASON[month-1],weather,wind,turn,over,winner:over?(FALL.find(alive)!==undefined?FALL.find(alive):null):null,
+return{started:true,version:'25',year,month,season:SEASON[month-1],weather,wind,turn,over,winner:over?(FALL.find(alive)!==undefined?FALL.find(alive):null):null,
 you:pf,control:{...CTRL},dipLeft:DIPB[pf],embargoes:Object.keys(EMB),
 factions:FALL.filter(alive).map(g=>({f:g,n:F[g].n,cities:C.filter(c=>c.o===g).length,troops:C.filter(c=>c.o===g).reduce((s,c)=>s+Math.floor(c.troops),0),gold:C.filter(c=>c.o===g).reduce((s,c)=>s+Math.floor(c.gold),0),food:C.filter(c=>c.o===g).reduce((s,c)=>s+Math.floor(c.food),0),eco:Math.round(ecoPower(g)),mode:MODE[g],scholars:SCH[g],tech:TECH[g].slice(),modern:MODTECH.filter(m=>hasMod(g,m.k)).map(m=>m.k),lord:O[lord[g]]?O[lord[g]].n:null,control:CTRL[g]})),
 cities:C.map(c=>({id:c.id,n:c.n,o:c.o,ownerName:F[c.o].n,troops:Math.floor(c.troops),gold:Math.floor(c.gold),food:Math.floor(c.food),farm:c.farm,com:c.com,order:c.order,mor:c.mor,unit:c.unit,terr:c.terr,auto:!!c.auto,adj:c.adj.slice(),besiegedBy:campOf(c.id)?campOf(c.id).f:null,campTroops:campOf(c.id)?Math.floor(campOf(c.id).n):0,officers:offs(c.id,c.o).map(x=>x.n)})),
@@ -1281,6 +1281,7 @@ function sgsGateOff(){GATE=false;const was=gatePending;gatePending=false;hideGat
 const SGS_HELP=`三國志 Lite — Agent 接口（window.SGS）
 勢力編號：0 魏・1 蜀・2 吳・3 自立勢力（出現後）。
 開局：SGS.start(相機勢力=1, 劇本=0, 難度='normal') —— 相機勢力預設為人類（human），其餘為內建 AI（ai）。
+劇本：0=190 群雄割據・1=200 官渡・2=208 赤壁・3=211 潼關。每個劇本自帶地圖（城池數與佈局不同，如 211 為 12 城、武將佈局各異），城池 id 依該劇本地圖而定——下令前先用 state()/text() 對照 id 與城名，跨局不可沿用 id。
 認領：SGS.claim(0) 把魏交給 Agent；SGS.release(0) 還給 AI。SGS.control() 查看操控表。
 每個 Agent 用自己的視角：const A=SGS.as(0); A.state() 讀局勢；A.actions() 列出本月全部合法動作（物件可直接傳回）；A.act(action) 執行；A.inbox() 看外交提議（用 act({type:'dipReply',id,accept}) 回覆）。
 推進：所有 Agent 下完令後，呼叫 SGS.advance() 結算一個月（ai 勢力由內建 AI 行動，agent 勢力只執行已下達的指令）。人類勢力按畫面「結束回合」亦可。
@@ -1289,7 +1290,7 @@ act 回傳 {ok:true, messages:[新戰報], state} 或 {ok:false, error}。ok 只
 指令 cmd 一覽：farm/com/patrol/train/draft/search/reward/school/wind/rain（內政）、recruit 登用（officerTarget）、teach 傳授、rd/mod 研發（track/node）、go 移動、move 輸送（gold/food/troops）、attack 出征（target/troops/unit/pre/mode/form/deps，停戰/同盟目標需 breakTreaty:true）、rumor/fire/defect/discord/bolt/hex/grain（購糧）/coin（偽幣）/block（斷商）計略、cap 俘虜處置（action: rec/rel/exe）、sortie 出城迎擊、item 配戴寶物。外交：{type:'dip', faction, kind:'gift|truce|ally|break|joint|embargo|lift|appease'}。國策模式：{type:'mode', mode:'mil|tech|eco'}（軍事=戰力/徵兵、科技=研發/學者、經濟=收入/禁運，各有代價；切換冷卻 6 月）。
 純文字接入（推薦）：先跑 examples/bridge.py，再在主控台執行 SGS.bridge('http://127.0.0.1:8753')，Agent 只要用 HTTP 讀純文字、回純文字即可，不需要瀏覽器工具（見 AGENT_API.md）。SGS.text(勢力) 可直接讀文字版局勢。
 注意：所有 Agent 必須共用同一個頁面實例（同一個瀏覽器分頁）；另開視窗是另一局。隨機事件抉擇只屬於相機（人類）勢力。`;
-window.SGS={version:'18',help:()=>SGS_HELP,
+window.SGS={version:'25',help:()=>SGS_HELP,
 start(f=1,sc=0,df='normal'){const s=document.getElementById('sc'),d=document.getElementById('df');if(s)s.value=String(sc);if(d)d.value=df;start(f);return sgsState(f)},
 claim(f){CTRL[f]='agent';return{...CTRL}},release(f){CTRL[f]=f===me?'human':'ai';return{...CTRL}},control(){return{...CTRL}},
 state(f){return sgsState(f)},actions(f){return sgsActions(f===undefined?me:f)},act(f,a){return sgsAct(f,a)},
