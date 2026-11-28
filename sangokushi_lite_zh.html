@@ -158,9 +158,25 @@ button{font-size:15px}
 #sysTabs button{font-size:16.5px}
 #top button{font-size:17px}
 @media(max-width:900px){#legend{max-width:94vw}}
+
+/* ===== v20.3 指令閃爍回饋・左下戰報字體放大・字體大小可調 ===== */
+#log{font-size:15px}
+#log .ln:last-child{animation:lnIn 1.4s ease}
+@keyframes lnIn{0%{background:rgba(255,211,107,.38)}100%{background:transparent}}
+#flash{position:fixed;top:80px;left:50%;transform:translateX(-50%) scale(.92);z-index:40;max-width:88vw;text-align:center;font-family:var(--calli);font-size:25px;letter-spacing:2px;color:#ffe9b0;background:linear-gradient(180deg,rgba(46,34,16,.93),rgba(24,17,8,.95));border:1.5px solid rgba(255,211,107,.65);border-radius:14px;padding:12px 32px;opacity:0;pointer-events:none;box-shadow:0 14px 44px rgba(0,0,0,.55)}
+#flash.on{animation:flashPulse 2.3s ease forwards}
+@keyframes flashPulse{0%{opacity:0;transform:translateX(-50%) scale(.9)}10%{opacity:1;transform:translateX(-50%) scale(1.05)}18%{transform:translateX(-50%) scale(1)}32%{opacity:1}46%{opacity:.5}60%{opacity:1}84%{opacity:1}100%{opacity:0;transform:translateX(-50%) scale(1)}}
+body.f-lg #log{font-size:16.5px} body.f-xl #log{font-size:18.5px}
+body.f-lg #info{font-size:15.5px} body.f-xl #info{font-size:17px}
+body.f-lg button{font-size:16px} body.f-xl button{font-size:17.5px}
+body.f-lg #sys button{font-size:17.5px} body.f-xl #sys button{font-size:19px}
+body.f-lg #stand .stc{font-size:15px} body.f-xl #stand .stc{font-size:16.5px}
+body.f-lg #legend{font-size:14px} body.f-xl #legend{font-size:15.5px}
+body.f-lg #crest .sub{font-size:14px} body.f-xl #crest .sub{font-size:15.5px}
+body.f-lg #flash{font-size:28px} body.f-xl #flash{font-size:32px}
 </style></head><body>
 <div id="left"><div id="top"><span id="date"></span><span id="hint" class="hint"></span><button onclick="endTurn()">結束回合 ▶</button><button id="sysTg" onclick="sysToggle()" style="background:linear-gradient(180deg,#5a4a28,#403418);color:var(--gold);font-size:12.5px;padding:6px 11px">⚙ 選單 ▲</button></div>
-<div id="sys"><button onclick="saveGame()">💾 存檔</button><button onclick="loadGame()">📂 讀檔</button><button onclick="loadAuto()">⏪ 自動存檔</button><button id="tg" onclick="toggleAuto()"></button><button onclick="if(!C||over||confirm('回到主選單？未存檔的進度將遺失。'))toMenu()">🏠 主選單</button><button onclick="undoTurn()">↩ 復原本回合</button><button onclick="dipPanel()">🕊 外交</button><button onclick="delegAll()">🗂 全部委任開/關</button><button onclick="autoplay()">🤖 託管</button><button onclick="createOfficer()">✨ 自創武將</button><button onclick="toggleFilter()">📜 戰報篩選</button><button onclick="openChron()">📖 史冊</button><button id="sn" onclick="toggleSnd()"></button><button onclick="simulate(20,240)">🧪 模擬測試</button><button onclick="openCheck()">🔍 自檢</button><button onclick="openHelp()">📖 說明</button><button onclick="exportGame()">匯出</button><button onclick="document.getElementById('imp').click()">匯入</button><input type="file" id="imp" accept=".json" style="display:none" onchange="importGame(this)"><button class="ed" onclick="openOfficers()">🛠 武將編輯</button><button class="ed" onclick="openState()">🗺 存檔編輯</button><button class="ed" onclick="openParams()">⚙ 參數設定</button><span id="auto"></span></div>
+<div id="sys"><button onclick="saveGame()">💾 存檔</button><button onclick="loadGame()">📂 讀檔</button><button onclick="loadAuto()">⏪ 自動存檔</button><button id="tg" onclick="toggleAuto()"></button><button onclick="if(!C||over||confirm('回到主選單？未存檔的進度將遺失。'))toMenu()">🏠 主選單</button><button onclick="undoTurn()">↩ 復原本回合</button><button onclick="dipPanel()">🕊 外交</button><button onclick="delegAll()">🗂 全部委任開/關</button><button onclick="autoplay()">🤖 託管</button><button onclick="createOfficer()">✨ 自創武將</button><button onclick="toggleFilter()">📜 戰報篩選</button><button onclick="openChron()">📖 史冊</button><button id="fnt" onclick="cycleFont()">🔤 字體：中</button><button id="sn" onclick="toggleSnd()"></button><button onclick="simulate(20,240)">🧪 模擬測試</button><button onclick="openCheck()">🔍 自檢</button><button onclick="openHelp()">📖 說明</button><button onclick="exportGame()">匯出</button><button onclick="document.getElementById('imp').click()">匯入</button><input type="file" id="imp" accept=".json" style="display:none" onchange="importGame(this)"><button class="ed" onclick="openOfficers()">🛠 武將編輯</button><button class="ed" onclick="openState()">🗺 存檔編輯</button><button class="ed" onclick="openParams()">⚙ 參數設定</button><span id="auto"></span></div>
 <svg id="map" viewBox="0 0 500 450"></svg></div>
 <div id="side"><div id="stand"></div><button id="ptab" onclick="panelOpenUp()" style="display:none">▶ 城池資訊</button><div id="info" class="shut"></div></div>
 <div id="log"></div>
@@ -169,6 +185,7 @@ button{font-size:15px}
 <div id="crest"></div>
 <div id="portrait"></div>
 <div id="mist"></div>
+<div id="flash"></div>
 <div id="legend">城貌隨繁榮　煙＝民心不穩／戰火　紅圈＝民心過低　委＝委任　未令＝可下令　野＝在野人才</div>
 <div id="cine" onclick="this.classList.remove('on')"></div>
 <div id="demoBar" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:80;background:rgba(20,14,6,.94);border:1px solid #c9a86a;border-radius:12px;padding:8px 14px;align-items:center;gap:10px;box-shadow:0 4px 18px rgba(0,0,0,.55)">
@@ -231,10 +248,10 @@ const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:
 const ask=(fn,d)=>quiet||DEMO?d:fn();
 const clamp=(v,lo,hi,d)=>isNaN(v)?d:Math.min(hi,Math.max(lo,v));
 function log(t,rel=true,warn=false){if(quiet)return;const l=document.getElementById('log'),h=`<div class="ln${rel?' r':''}${warn?' warn':''}">${t}</div>`;
-if(l.insertAdjacentHTML)l.insertAdjacentHTML('beforeend',h);else l.innerHTML+=h;
+lastLog=t;if(l.insertAdjacentHTML)l.insertAdjacentHTML('beforeend',h);else l.innerHTML+=h;
 if(l.childNodes&&l.childNodes.length>500)while(l.childNodes.length>400)l.removeChild(l.firstChild);l.scrollTop=l.scrollHeight}
 function flog(f,t,rel,warn){log(`<b style="color:${F[f].c}">【${F[f].n}】</b>${t}`,rel||f===me,warn)}
-let AC=null;
+let AC=null,lastLog=null;
 function sfx(k){if(quiet||!sndOn)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
 const seq={click:[[520,.05]],ok:[[660,.08],[880,.1]],bad:[[200,.15]],battle:[[110,.12],[90,.12],[140,.15]],win:[[523,.12],[659,.12],[784,.12],[1047,.25]]}[k]||[];let t=AC.currentTime;
 seq.forEach(([f,d])=>{const o=AC.createOscillator(),g=AC.createGain();o.type=k==='battle'?'sawtooth':'triangle';o.frequency.value=f;g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d);t+=d})}catch(e){}}
@@ -486,7 +503,10 @@ L.forEach(o=>{h+=officerCard(o,c)});
 el.innerHTML=h}
 function pay(c,g){if(c.gold<g){log('金不足，需要 '+g+'。');return false}c.gold-=g;return true}
 function done(o,m){o.acted=true;gainXP(o,6);log(m);sfx('ok');autoSave()}
-function cmd(i,t){const o=O[i],c=C[o.c];if(over||!o||o.dead||o.o!==me||o.mv||o.army)return;
+function cmd(i,t){const bl=lastLog,bp=pend;cmdDo(i,t);if(SGS_SWAP||quiet)return;
+if(lastLog&&lastLog!==bl)flashSay(lastLog);else if(pend&&pend!==bp)flashSay('🎯 請點選目標城池')}
+function flashSay(h){const el=document.getElementById('flash');if(!el)return;el.innerHTML=h;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2300)}
+function cmdDo(i,t){const o=O[i],c=C[o.c];if(over||!o||o.dead||o.o!==me||o.mv||o.army)return;
 if(t==='reward'){if(isLord(o)){log('君主不需要賞賜。');return}if(!pay(c,CFG.cost.reward))return;o.loy=Math.min(100,o.loy+15);log(`🎁 賞賜${o.n}，忠誠上升。`);sfx('ok');draw();show();return}
 if(t==='item'){const pool=Object.keys(TR).filter(n=>TR[n].f===me&&TR[n].h===-1),cur=itemOf(i);
 if(!pool.length&&!cur){log('目前沒有可配戴的寶物。在城中「探索」有機會找到寶物。');return}
@@ -1023,6 +1043,9 @@ if(!C||me<0||inMenu){el.style.display='none';if(lg)lg.style.display='none';retur
 el.style.display='flex';if(lg)lg.style.display='block';
 el.innerHTML='<span class="stt">勢力形勢</span>'+FALL.map(f=>{const cs=C.filter(c=>c.o===f);if(!cs.length)return'';const tr=cs.reduce((s,c)=>s+Math.floor(c.troops),0);
 return '<span class="stc"><i style="background:'+F[f].c+'"></i>'+F[f].n+' '+cs.length+'城・兵'+tr+(f===me?'（你）':'')+'</span>'}).join('')}
+let uiFont=+(ls.get('sgs_font')||0);
+function applyFont(){const bd=document.body;if(!bd||!bd.classList)return;bd.classList.remove('f-lg','f-xl');if(uiFont===1)bd.classList.add('f-lg');if(uiFont===2)bd.classList.add('f-xl');const b=document.getElementById('fnt');if(b)b.textContent='🔤 字體：'+['中','大','特大'][uiFont]}
+function cycleFont(){uiFont=(uiFont+1)%3;ls.set('sgs_font',uiFont);applyFont()}
 function sysTab(id){['g1','g2','g3','g4'].forEach(g=>{const p=document.getElementById('sysP'+g);if(p)p.classList.toggle('on',g===id);const b=document.getElementById('sysT'+g);if(b)b.classList.toggle('on',g===id)})}
 function sysTabsInit(){const sys=document.getElementById('sys');if(!sys||!sys.children||!sys.appendChild||!document.createElement)return;
 const groups={g1:['saveGame','loadGame','loadAuto','toggleAuto','toMenu','undoTurn'],g2:['dipPanel','delegAll','autoplay','createOfficer'],g3:['toggleFilter','openChron','toggleSnd','simulate','openCheck','openHelp'],g4:['exportGame','openOfficers','openState','openParams']};
@@ -1306,5 +1329,5 @@ function openHelp(){showModal(`<h3>📖 玩法說明</h3><div style="max-width:5
 <b>Agent 接口：</b>開啟瀏覽器主控台（F12）使用 window.SGS——多個 Agent 可分別認領不同勢力（SGS.claim(勢力編號)），以 SGS.as(勢力).state()／actions()／act() 讀局勢與下令，SGS.advance() 推進月份；說明見 repo 的 AGENT_API.md。</div><br><button onclick="closeModal()">關閉</button>`)}
 (function(){try{const s=JSON.parse(ls.get('sgs_cfg')||'null');if(s){mergeCfg(CFG,s.cfg||{});(s.mul||[]).forEach((m,i)=>{if(SC[i]&&Array.isArray(m)&&m.length===3)SC[i].mul=m})}}catch(e){}
 try{const r=JSON.parse(ls.get('sgs_roster')||'null');if(Array.isArray(r)&&r.length>=3)ROSTER=r}catch(e){}})();
-autoOn=ls.get(SKEY)!=='0';updBtn();sysTabsInit();updCrest();menu();
+autoOn=ls.get(SKEY)!=='0';updBtn();sysTabsInit();applyFont();updCrest();menu();
 </script></body></html>
