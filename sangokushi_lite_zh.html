@@ -10,16 +10,20 @@ body{margin:0;font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans
 #top button:hover:not(:disabled){background:linear-gradient(180deg,#eec95e,#bd9130)}
 #sys{padding:5px 8px;background:#211a10;display:flex;flex-wrap:wrap;align-items:center;gap:2px;border-bottom:1px solid #3a2d1a}
 svg{flex:1;background:radial-gradient(420px 300px at 55% 40%,#3d5238,#2b3a2a 75%);min-height:260px}
-#side{width:420px;background:linear-gradient(180deg,#2a2115,#241c11);padding:10px;overflow:auto;border-left:2px solid var(--line);display:flex;flex-direction:column;box-shadow:-4px 0 14px #0006}
-#info{flex:1;overflow:auto;padding-right:2px}
+#side{width:420px;background:linear-gradient(180deg,rgba(46,36,20,.86),rgba(28,21,12,.92));backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);padding:10px;overflow:auto;border-left:2px solid var(--line);display:flex;flex-direction:column;box-shadow:-4px 0 14px #0006}
+#info{flex:1;overflow:auto;padding:12px 12px 8px;border-radius:16px;background:linear-gradient(165deg,rgba(96,74,36,.34),rgba(22,16,8,.55));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,211,107,.30);box-shadow:0 10px 28px #0008,inset 0 1px 0 rgba(255,233,160,.14);transition:flex .34s ease,opacity .26s ease,transform .26s ease,padding .3s ease}
+#info.shut{flex:0 0 0;height:0;min-height:0;padding-top:0;padding-bottom:0;border-width:0;opacity:0;transform:translateX(20px);pointer-events:none;overflow:hidden}
+#ptab{margin:0 0 8px;border-radius:999px;background:linear-gradient(180deg,rgba(96,74,36,.45),rgba(38,28,12,.6));border:1px solid rgba(255,211,107,.35);color:var(--gold);font-size:13px;padding:7px 10px;box-shadow:0 4px 14px #0006}
+.pclose{float:right;background:rgba(0,0,0,.25);border:1px solid rgba(255,211,107,.35);color:var(--gold);border-radius:999px;font-size:12px;padding:3px 10px;box-shadow:none}
+#info button{border-radius:999px}
 button{background:linear-gradient(180deg,#8a6526,#6f5220);color:#fff8e6;border:1px solid #a07f3a;padding:5px 9px;margin:2px;cursor:pointer;border-radius:7px;font-family:inherit;font-size:13.5px;box-shadow:0 1px 3px #0006;transition:background .12s,transform .05s}
 button:disabled{opacity:.38;box-shadow:none}button:hover:not(:disabled){background:linear-gradient(180deg,#a37c30,#82652a)}button:active:not(:disabled){transform:translateY(1px)}
 #sys button{background:#33475e;border-color:#47617c;font-size:12px;padding:4px 8px;border-radius:20px;box-shadow:none}
 #sys button:hover:not(:disabled){background:#40597a}
 #sys button.ed{background:#5d4266;border-color:#77578a}#sys button.ed:hover:not(:disabled){background:#71507d}
-.off{background:linear-gradient(180deg,#352a18,#2c2214);border:1px solid var(--line);border-radius:10px;margin:6px 0;padding:8px 9px;box-shadow:0 2px 6px #0005;line-height:1.65}
+.off{background:linear-gradient(180deg,rgba(255,240,200,.06),rgba(0,0,0,.20));border:1px solid rgba(255,211,107,.20);border-radius:12px;margin:6px 0;padding:8px 9px;box-shadow:0 2px 6px #0005;line-height:1.65}
 .done{opacity:.55}
-#log{height:240px;overflow:auto;background:#120d07;border:1px solid #3a2d1a;border-radius:10px;font-size:12.5px;line-height:1.55;padding:6px 8px;margin-top:8px;box-shadow:inset 0 2px 8px #000a}
+#log{height:240px;overflow:auto;background:rgba(12,9,4,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid #3a2d1a;border-radius:10px;font-size:12.5px;line-height:1.55;padding:6px 8px;margin-top:8px;box-shadow:inset 0 2px 8px #000a}
 #log.mine .ln:not(.r){display:none}
 .ln{padding:1px 3px;border-radius:4px}.ln.warn{background:#5a2020;color:#ffd9d9}
 .hd{color:var(--gold);border-top:1px solid var(--line);display:block;margin-top:5px;padding-top:3px;font-weight:700}
@@ -64,14 +68,14 @@ hr{border:0;border-top:1px solid var(--line)}
 body{flex-direction:column;height:auto;min-height:100dvh}
 #top{position:sticky;top:0;z-index:5}#date{font-size:15px}
 #side{width:auto;border-left:0;border-top:2px solid var(--line);box-shadow:none;overflow:visible}
-#info{overflow:visible}svg{height:64vw;min-height:300px;flex:none}
+#info{overflow:visible}#info.shut{overflow:hidden}svg{height:64vw;min-height:300px;flex:none}
 button{font-size:14.5px;padding:8px 11px}#sys button{font-size:12.5px;padding:6px 9px}
 #log{height:210px}}
 </style></head><body>
 <div id="left"><div id="top"><span id="date"></span><span id="hint" class="hint"></span><button onclick="endTurn()">結束回合 ▶</button></div>
 <div id="sys"><button onclick="saveGame()">💾 存檔</button><button onclick="loadGame()">📂 讀檔</button><button onclick="loadAuto()">⏪ 自動存檔</button><button id="tg" onclick="toggleAuto()"></button><button onclick="undoTurn()">↩ 復原本回合</button><button onclick="dipPanel()">🕊 外交</button><button onclick="delegAll()">🗂 全部委任開/關</button><button onclick="autoplay()">🤖 託管</button><button onclick="createOfficer()">✨ 自創武將</button><button onclick="toggleFilter()">📜 戰報篩選</button><button onclick="openChron()">📖 史冊</button><button id="sn" onclick="toggleSnd()"></button><button onclick="simulate(20,240)">🧪 模擬測試</button><button onclick="openCheck()">🔍 自檢</button><button onclick="openHelp()">📖 說明</button><button onclick="exportGame()">匯出</button><button onclick="document.getElementById('imp').click()">匯入</button><input type="file" id="imp" accept=".json" style="display:none" onchange="importGame(this)"><button class="ed" onclick="openOfficers()">🛠 武將編輯</button><button class="ed" onclick="openState()">🗺 存檔編輯</button><button class="ed" onclick="openParams()">⚙ 參數設定</button><span id="auto"></span></div>
 <svg id="map" viewBox="0 0 500 450"></svg></div>
-<div id="side"><div id="info"></div><div id="log"></div></div>
+<div id="side"><button id="ptab" onclick="panelOpenUp()" style="display:none">▶ 城池資訊</button><div id="info" class="shut"></div><div id="log"></div></div>
 <div id="modal"><div id="mbox"></div></div>
 <div id="banner"></div>
 <div id="cine" onclick="this.classList.remove('on')"></div>
@@ -211,7 +215,7 @@ d.C.forEach((c,i)=>{c.terr=CN[i][3];c.unit=UNIT0[c.terr];c.auto=false});d.O.forE
 ON.slice(d.O.length).forEach(x=>d.O.push(mkO(x)));d.v=2}if(d.v===2){d.TR=null;d.quest=null;d.v=3}if(d.v===3){d.chron=[];d.v=4}if(d.v===4){d.v=5}return d}
 function restore(s,msg){const d=migrate(JSON.parse(s));
 if(!d||d.v!==5||!Array.isArray(d.C)||d.C.length!==CN.length||!Array.isArray(d.O)||![0,1,2].includes(d.me))throw new Error('格式錯誤');
-C=d.C;O=d.O;me=d.me;month=clamp(+d.month,1,12,1);year=d.year||190;over=!!d.over;D=d.D||{};lord=Array.isArray(d.lord)?d.lord:[0,5,10];turn=d.turn||0;wind=d.wind||0;weather=d.weather||'晴';dipLeft=d.dipLeft||0;customUsed=!!d.customUsed;diff=CFG.diff[d.diff]?d.diff:'normal';sc=d.sc||0;sel=null;pend=null;atkUI=null;flash={};arrows=[];
+C=d.C;O=d.O;me=d.me;month=clamp(+d.month,1,12,1);year=d.year||190;over=!!d.over;D=d.D||{};lord=Array.isArray(d.lord)?d.lord:[0,5,10];turn=d.turn||0;wind=d.wind||0;weather=d.weather||'晴';dipLeft=d.dipLeft||0;customUsed=!!d.customUsed;diff=CFG.diff[d.diff]?d.diff:'normal';sc=d.sc||0;sel=null;pend=null;atkUI=null;trUI=null;flash={};arrows=[];
 TR=(d.TR&&typeof d.TR==='object')?d.TR:freshTR();{const ft=freshTR();Object.keys(ft).forEach(k=>{if(!TR[k])TR[k]=ft[k]})}quest=d.quest||null;chron=Array.isArray(d.chron)?d.chron:[];
 fixOfficers();ensureLords();const bad=selfCheck(true);document.getElementById('log').innerHTML='';log(`已讀取${msg}（${d.t||''}）：你是「${F[me].n}」，${year}年${month}月。`);if(bad.length)log(`🔍 讀檔時自動修復了 ${bad.length} 項資料問題。`);turnStart=snapshot();draw();show()}
 function autoSave(){if(!autoOn||!C||me<0||quiet)return;if(ls.set(AKEY,snapshot()))document.getElementById('auto').textContent='自動存檔 '+new Date().toLocaleTimeString()}
@@ -219,12 +223,12 @@ function toggleAuto(){autoOn=!autoOn;ls.set(SKEY,autoOn?'1':'0');updBtn();if(aut
 const slotGet=i=>ls.get(KEY+i)||(i===1?ls.get('sangokushi_lite_save'):null);
 function slotInfo(i){const s=slotGet(i);if(!s)return '（空）';try{const d=JSON.parse(s);return `${d.t} ${F[d.me]?F[d.me].n:''} ${d.year}年${d.month}月`}catch(e){return '（損毀）'}}
 function saveGame(){if(!C||me<0){alert('請先開始遊戲。');return}
-const i=parseInt(prompt(`存到哪個欄位？\n1：${slotInfo(1)}\n2：${slotInfo(2)}\n3：${slotInfo(3)}`,'1'));if(![1,2,3].includes(i))return;
-if(slotGet(i)&&!confirm(`欄位 ${i} 已有存檔，要覆蓋嗎？`))return;
-if(ls.set(KEY+i,snapshot()))log(`💾 已存到欄位 ${i}。`);else alert('無法寫入瀏覽器儲存，請改用「匯出」。')}
-function loadGame(){const i=parseInt(prompt(`讀取哪個欄位？\n1：${slotInfo(1)}\n2：${slotInfo(2)}\n3：${slotInfo(3)}`,'1'));if(![1,2,3].includes(i))return;
-const s=slotGet(i);if(!s){alert('此欄位沒有存檔。');return}if(C&&!confirm('讀檔會覆蓋目前進度，確定嗎？'))return;
-try{restore(s,`欄位 ${i} 存檔`)}catch(e){alert('存檔損毀：'+e.message)}}
+showModal(`<h3>💾 存檔：選擇欄位</h3><div>${[1,2,3].map(i=>`<button onclick="saveSlot(${i})">欄位 ${i}：${slotInfo(i)}</button>`).join('<br>')}</div><div style="margin-top:12px"><button onclick="closeModal()">取消</button></div>`)}
+function saveSlot(i){if(slotGet(i)&&!confirm(`欄位 ${i} 已有存檔，要覆蓋嗎？`))return;
+if(ls.set(KEY+i,snapshot()))log(`💾 已存到欄位 ${i}。`);else alert('無法寫入瀏覽器儲存，請改用「匯出」。');closeModal()}
+function loadGame(){showModal(`<h3>📂 讀檔：選擇欄位</h3><div>${[1,2,3].map(i=>`<button onclick="loadSlot(${i})">欄位 ${i}：${slotInfo(i)}</button>`).join('<br>')}</div><div style="margin-top:12px"><button onclick="closeModal()">取消</button></div>`)}
+function loadSlot(i){const s=slotGet(i);if(!s){alert('此欄位沒有存檔。');return}if(C&&!confirm('讀檔會覆蓋目前進度，確定嗎？'))return;
+try{restore(s,`欄位 ${i} 存檔`);closeModal()}catch(e){alert('存檔損毀：'+e.message)}}
 function loadAuto(){const s=ls.get(AKEY);if(!s){alert('找不到自動存檔。');return}if(C&&!confirm('讀取自動存檔會覆蓋目前進度，確定嗎？'))return;
 try{restore(s,'自動存檔')}catch(e){alert('存檔損毀：'+e.message)}}
 function undoTurn(){if(!turnStart||me<0){alert('目前沒有可復原的回合。');return}if(!confirm('復原到本回合開始時的狀態？本回合的操作都會取消。'))return;
@@ -243,7 +247,7 @@ chronicle(`${SC[sc].n}——${F[f].n}建旗立業，志在天下。`);
 showModal(`<h3>📖 ${SC[sc].n}</h3><div style="max-width:520px;line-height:1.95;font-size:15.5px">${PRO[sc]}</div><br><button onclick="closeModal()">⚔ 開戰</button>`);
 if(typeof Image!=='undefined')['img/event_guandu.jpg','img/event_chibi.jpg'].forEach(u=>{const im=new Image();im.src=u});
 turnStart=snapshot();draw();show();autoSave()}
-function initGame(f,s,df){me=f;sc=s;diff=df;const S=SC[s],st=CFG.start;year=S.y;month=S.m;over=false;sel=null;pend=null;atkUI=null;D={};lord=[0,5,10];turn=0;wind=0;weather='晴';dipLeft=CFG.dipPerMonth;customUsed=false;propAt={};autopilot=false;flash={};arrows=[];
+function initGame(f,s,df){me=f;sc=s;diff=df;const S=SC[s],st=CFG.start;year=S.y;month=S.m;over=false;sel=null;pend=null;atkUI=null;trUI=null;panelOpen=false;D={};lord=[0,5,10];turn=0;wind=0;weather='晴';dipLeft=CFG.dipPerMonth;customUsed=false;propAt={};autopilot=false;flash={};arrows=[];
 C=CN.map((c,i)=>({id:i,n:c[0],x:c[1],y:c[2],terr:c[3],unit:UNIT0[c[3]],o:S.own[i],gold:st.gold,food:st.food,troops:st.troops,farm:st.farm,com:st.com,order:st.order,adj:[],auto:false}));
 E.forEach(([a,b])=>{C[a].adj.push(b);C[b].adj.push(a)});C.forEach(c=>{c.troops=Math.round(c.troops*S.mul[c.o]);c.gold=Math.round(c.gold*S.mul[c.o])});
 O=ROSTER.map(mkO);fixOfficers();ensureLords();TR=freshTR();quest=null;chron=[];
@@ -269,12 +273,16 @@ s.innerHTML=h;document.getElementById('date').textContent=`${year}年${month}月
 document.getElementById('hint').textContent=pend?((pend.t==='go'||pend.t==='move')?'請點選任一我方城池（':'請點選相鄰城池（')+CMD[pend.t]+'）':''}
 function clickCity(i){if(!C)return;
 if(pend){const p=pend;pend=null;const far=p.t==='go'||p.t==='move';if(!far&&!C[p.c].adj.includes(i)){log('目標必須是相鄰城池。');draw();return}doTarget(p,i);draw();show();return}
-sel=i;sfx('click');draw();show()}
+sel=i;panelOpen=true;sfx('click');draw();show()}
 const dipText=g=>{const d=dip(me,g);return ['交戰中','停戰中（剩 '+d.t+' 月）','同盟中'][d.s]+`，好感 ${d.fav|0}`};
 const freeInfo=x=>`${x.n}（武${x.war} 智${x.int} 政${x.pol}${x.tr?' '+x.tr:''}）`;
-function show(){if(quiet)return;const el=document.getElementById('info');if(!C)return;
+let panelOpen=false;
+function panelApply(){const el=document.getElementById('info');if(!el||!el.classList)return;const open=panelOpen&&sel!==null&&!!C;el.classList.toggle('shut',!open);const tab=document.getElementById('ptab');if(tab)tab.style.display=!open&&sel!==null&&C?'block':'none'}
+function panelHide(){panelOpen=false;panelApply()}
+function panelOpenUp(){panelOpen=true;panelApply()}
+function show(){if(quiet)return;const el=document.getElementById('info');if(!C)return;panelApply();
 if(sel===null){el.innerHTML='請點選地圖上的城池。';return}
-const c=C[sel];let h=`<h3>${c.n} <small style="color:${F[c.o].c}">${F[c.o].n}</small> <small>${c.terr}・守軍${U[c.unit]}</small></h3>`;
+const c=C[sel];let h=`<h3>${c.n} <small style="color:${F[c.o].c}">${F[c.o].n}</small> <small>${c.terr}・守軍${U[c.unit]}</small><button class="pclose" onclick="panelHide()">收起 »</button></h3>`;
 if(c.o!==me){h+=`兵力 ${c.troops|0}　民心 ${c.order|0}<br>武將：${offs(sel,c.o).map(x=>x.n+(isLord(x)?'👑':'')).join('、')||'無'}<br>外交：${dipText(c.o)}`;el.innerHTML=h;return}
 h+=`金 ${c.gold|0}　糧 ${c.food|0}　兵 ${c.troops|0}<br>農業 ${c.farm|0}　商業 ${c.com|0}　民心 ${c.order|0}<br>
 <button onclick="toggleDeleg(${sel})">委任內政：${c.auto?'開':'關'}</button><button onclick="autoNow(${sel})">全城自動內政（本回合）</button>`;
@@ -296,10 +304,10 @@ function cmd(i,t){const o=O[i],c=C[o.c];if(over||!o||o.dead||o.o!==me||o.mv)retu
 if(t==='reward'){if(isLord(o)){log('君主不需要賞賜。');return}if(!pay(c,CFG.cost.reward))return;o.loy=Math.min(100,o.loy+15);log(`🎁 賞賜${o.n}，忠誠上升。`);sfx('ok');draw();show();return}
 if(t==='item'){const pool=Object.keys(TR).filter(n=>TR[n].f===me&&TR[n].h===-1),cur=itemOf(i);
 if(!pool.length&&!cur){log('目前沒有可配戴的寶物。在城中「探索」有機會找到寶物。');return}
-const k=prompt(`為 ${o.n} 配戴寶物（目前：${cur||'無'}）\n`+pool.map((n,j)=>`${j}：${n}（${itemDesc(n)}）`).join('\n')+(cur?'\n輸入 x：卸下目前寶物':''),'0');
-if(k==='x'&&cur){takeItem(o);log(`${o.n}卸下了「${cur}」。`)}
-else{const n=pool[parseInt(k)];if(!n)return;if(cur)takeItem(o);giveItem(n,o);log(`🏺 ${o.n}配戴「${n}」（${itemDesc(n)}）。`)}
-sfx('ok');draw();show();return}
+showModal(`<h3>🏺 為 ${o.n} 配戴寶物（目前：${cur||'無'}）</h3>
+<div>${pool.length?pool.map(n=>`<button onclick="itemGive(${i},'${n}')">${n}（${itemDesc(n)}）</button>`).join(' '):'（沒有未配戴的寶物）'}</div>
+${cur?`<div style="margin-top:8px"><button onclick="itemTake(${i})">卸下「${cur}」</button></div>`:''}
+<div style="margin-top:12px"><button onclick="closeModal()">取消</button></div>`);return}
 if(o.acted||c.auto)return;
 if(t==='farm'&&pay(c,CFG.cost.farm)){c.farm=Math.min(100,c.farm+3+o.pol/8+R()*3);done(o,`${o.n}開墾農田。`)}
 else if(t==='com'&&pay(c,CFG.cost.com)){c.com=Math.min(100,c.com+3+o.pol/8+R()*3);done(o,`${o.n}發展商業。`)}
@@ -311,17 +319,14 @@ else{const f=O.filter(x=>x.o<0&&x.c===c.id&&!x.found&&!x.dead);
 if(f.length&&R()<o.int/150+.2){const x=rnd(f);x.found=true;done(o,`${o.n}發現在野人才「${x.n}」（${x.tr||'無特技'}）！`)}else done(o,`${o.n}一無所獲。`)}}
 else if(t==='recruit'){const f=O.filter(x=>x.o<0&&x.found&&x.c===c.id&&!x.dead);
 if(!f.length){log('此城沒有已發現的人才，請先探索。');return}
-let x=f[0];if(f.length>1){const k=parseInt(prompt('登用誰？\n'+f.map((y,j)=>`${j}：${freeInfo(y)}`).join('\n'),'0'));if(!(k>=0&&k<f.length))return;x=f[k]}
-if(!pay(c,CFG.cost.recruit))return;
-if(R()<.3+o.pol/150-x.loy/250+(o.tr==='仁德'?.15:0)+(x.n==='呂布'?-.2:0)){x.o=me;x.loy=70;syncItem(x);done(o,`${x.n}加入了你的麾下！${x.n}：「${JOINF[x.n]||linePick(JOING,x)}」`)}else done(o,`${x.n}拒絕了${o.n}的登用。`)}
+if(f.length===1)doRecruit(o,f[0]);
+else showModal(`<h3>登用人才（${c.n}）</h3><div>${f.map(x=>`<button onclick="recruitPick(${i},${O.indexOf(x)})">${freeInfo(x)}</button>`).join(' ')}</div><div style="margin-top:12px"><button onclick="closeModal()">取消</button></div>`)}
 else if(CMD[t]){pend={c:c.id,i,t}}
 draw();show()}
 function doTarget(p,ti){const o=O[p.i],from=C[p.c],to=C[ti],t=p.t;if(o.acted||o.dead||o.c!==from.id)return;
 if(t==='go'){if(to.o!==me){log('只能移動到我方城池。');return}if(ti===from.id){log('已經在此城。');return}const dist=pathLen(from.id,ti);o.c=ti;o.mv={from:from.id,to:ti,left:dist};done(o,`${o.n}啟程前往${to.n}（路程 ${dist} 個月，移動中）。`);sel=ti;return}
 if(t==='move'){if(to.o!==me){log('目標必須是我方城池。');return}if(ti===from.id){log('目標不能是本城。');return}
-const k=prompt(`輸送比例（${from.n} → ${to.n}）\n0：四分之一\n1：半數\n2：四分之三\n3：全部（兵力保留 100 守軍）`,'1');const fr=[.25,.5,.75,1][parseInt(k)];if(fr===undefined)return;
-const g=Math.floor(from.gold*fr),f=Math.floor(from.food*fr),tr=fr===1?Math.max(0,from.troops-100):Math.floor(from.troops*fr);
-from.gold-=g;from.food-=f;from.troops-=tr;to.gold+=g;to.food+=f;to.troops+=tr;done(o,`${o.n}將物資與兵力（金 ${g}、糧 ${f}、兵 ${tr}）輸送至${to.n}。`);return}
+openTransport(o,from,to);return}
 if(to.o===me){log('目標必須是敵方城池。');return}
 if(!hostileOk(me,to.o,t==='attack'))return;
 if(t==='rumor'){if(!pay(from,CFG.cost.rumor))return;const di=Math.max(0,...offs(ti,to.o).map(x=>x.int));
@@ -359,6 +364,28 @@ if(from.food<n/3){log('兵糧不足（需要 '+(n/3|0)+'）。');return}
 const need=pre===1?CFG.cost.fire:pre===2?CFG.cost.ambush:0;if(from.gold<need){log('金不足，改為無計略出擊。');pre=0}
 const party=[o,...atkUI.deps.map(i=>O[i]).filter(x=>x&&!x.dead&&!x.acted&&x.c===from.id&&x.o===me)];
 atkUI=null;closeModal();launch(o,from,to,n,u,pre,party);autoSave();draw();show()}
+let trUI=null;
+function openTransport(o,from,to){trUI={oi:O.indexOf(o),from:from.id,to:to.id,g:Math.floor(from.gold/2),f:Math.floor(from.food/2),t:Math.floor(from.troops/2)};
+showModal(`<h3>🚚 輸送：${from.n} → ${to.n}</h3>
+<div>${from.n}現有：金 ${from.gold|0}　糧 ${from.food|0}　兵 ${from.troops|0}　｜　${to.n}現有：金 ${to.gold|0}　糧 ${to.food|0}　兵 ${to.troops|0}</div>
+<div style="margin-top:8px">快捷比例：${[['四分之一',.25],['半數',.5],['四分之三',.75],['全部',1]].map(([s,v])=>`<button onclick="trFrac(${v})">${s}</button>`).join(' ')}</div>
+${[['g','金'],['f','糧'],['t','兵']].map(([k,lab])=>`<div style="margin-top:8px">${lab}：<input type="range" id="trR${k}" min="0" max="${k==='t'?Math.max(0,Math.floor(from.troops)-100):Math.floor(from[k==='g'?'gold':'food'])}" step="10" value="${trUI[k]}" oninput="trSet('${k}',this.value)" style="width:50%;vertical-align:middle"> <b id="trV${k}">${trUI[k]}</b></div>`).join('')}
+<div style="margin-top:4px"><small>兵力最多送出「全兵 − 100 守軍」；金、糧、兵也可分別拖動。</small></div>
+<div style="margin-top:12px"><button onclick="trGo()" style="font-weight:bold">輸送</button> <button onclick="trCancel()">取消</button></div>`)}
+function trPaint(){if(!trUI)return;['g','f','t'].forEach(k=>{const r=document.getElementById('trR'+k);if(r)r.value=trUI[k];const v=document.getElementById('trV'+k);if(v)v.textContent=trUI[k]})}
+function trSet(k,v){if(trUI){trUI[k]=parseInt(v)||0;trPaint()}}
+function trFrac(fr){if(!trUI)return;const from=C[trUI.from];trUI.g=Math.floor(from.gold*fr);trUI.f=Math.floor(from.food*fr);trUI.t=fr===1?Math.max(0,from.troops-100):Math.floor(from.troops*fr);trPaint()}
+function trCancel(){trUI=null;closeModal()}
+function trGo(){if(!trUI)return;const o=O[trUI.oi],from=C[trUI.from],to=C[trUI.to];
+if(!o||o.dead||o.acted||o.c!==from.id||to.o!==me){trCancel();draw();show();return}
+const g=Math.min(trUI.g,Math.floor(from.gold)),f=Math.min(trUI.f,Math.floor(from.food)),t=Math.min(trUI.t,Math.max(0,Math.floor(from.troops)-100));
+from.gold-=g;from.food-=f;from.troops-=t;to.gold+=g;to.food+=f;to.troops+=t;trUI=null;closeModal();
+done(o,`${o.n}將物資與兵力（金 ${g}、糧 ${f}、兵 ${t}）輸送至${to.n}。`);draw();show()}
+function itemGive(i,n){const o=O[i];if(!o||o.dead)return;const cur=itemOf(i);if(cur)takeItem(o);giveItem(n,o);log(`🏺 ${o.n}配戴「${n}」（${itemDesc(n)}）。`);sfx('ok');closeModal();draw();show()}
+function itemTake(i){const o=O[i];if(!o)return;const cur=itemOf(i);if(cur){takeItem(o);log(`${o.n}卸下了「${cur}」。`)}sfx('ok');closeModal();draw();show()}
+function doRecruit(o,x){const c=C[o.c];if(!pay(c,CFG.cost.recruit))return;
+if(R()<.3+o.pol/150-x.loy/250+(o.tr==='仁德'?.15:0)+(x.n==='呂布'?-.2:0)){x.o=me;x.loy=70;syncItem(x);done(o,`${x.n}加入了你的麾下！${x.n}：「${JOINF[x.n]||linePick(JOING,x)}」`)}else done(o,`${x.n}拒絕了${o.n}的登用。`)}
+function recruitPick(i,xi){const o=O[i],x=O[xi];closeModal();if(o&&x&&!o.acted&&!o.dead&&x.o<0&&x.c===o.c)doRecruit(o,x);draw();show()}
 function hostileOk(a,b,canBreak){const s=dip(a,b).s;if(s===0)return true;
 if(canBreak&&ask(()=>confirm(`目前與${F[b].n}為${s===1?'停戰':'同盟'}狀態，進攻將破約並大降好感。確定？`),false)){setDip(a,b,0,0);favAdd(a,b,-30);[0,1,2].forEach(g=>{if(g!==a&&g!==b)favAdd(a,g,-5)});log(`⚠ ${F[a].n}撕毀與${F[b].n}的條約！`);return true}
 if(!canBreak)log(`與${F[b].n}為${s===1?'停戰':'同盟'}關係，無法對其用計。`);return false}
@@ -519,7 +546,9 @@ let h=`<h3>${year}年${month}月 回合摘要</h3><table><tr><th>勢力</th><th>
 [0,1,2].forEach(f=>{const a=before[f],b=after[f],d=(x,y)=>{const v=Math.round(y-x);return `${Math.round(y)}<small style="color:${v>=0?'#7f7':'#f77'}">(${v>=0?'+':''}${v})</small>`};
 h+=`<tr><td style="color:${F[f].c}">${F[f].n}${f===me?'（你）':''}</td><td>${d(a.c,b.c)}</td><td>${d(a.t,b.t)}</td><td>${d(a.g,b.g)}</td></tr>`});
 if(!over)showModal(h+'</table><br>詳細請看戰報。<br><button onclick="closeModal()">確定</button>');turnStart=snapshot();autoSave()}
-function autoplay(){if(!C||me<0||over)return;const n=parseInt(prompt('託管幾個月？（由電腦代替你行動，1～12）','3'));if(!(n>=1&&n<=12))return;
+function autoplay(){if(!C||me<0||over)return;
+showModal(`<h3>🤖 託管（由電腦代替你行動）</h3><div>${[1,2,3,6,9,12].map(n=>`<button onclick="autoRun(${n})">${n} 個月</button>`).join(' ')}</div><div style="margin-top:12px"><button onclick="closeModal()">取消</button></div>`)}
+function autoRun(n){closeModal();if(!C||me<0||over)return;
 autopilot=true;try{for(let i=0;i<n&&!over;i++){O.forEach(o=>{if(o.o===me)o.acted=false});aiDip(me);aiTurn(me);runMonth(i===n-1)}}finally{autopilot=false}
 log(`🤖 已託管 ${n} 個月。`);draw();show()}
 function createOfficer(){if(!C||me<0)return;if(customUsed){alert('每局只能自創一位武將。');return}
