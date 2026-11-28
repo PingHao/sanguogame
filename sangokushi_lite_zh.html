@@ -87,7 +87,7 @@ button{font-size:14.5px;padding:8px 11px}#sys button{font-size:12.5px;padding:6p
 <div id="banner"></div>
 <div id="cine" onclick="this.classList.remove('on')"></div>
 <script>
-const CFG={cost:{farm:100,com:100,draft:150,rumor:100,defect:200,fire:150,ambush:100,discord:250,reward:200,gift:300,recruit:100},
+const CFG={cost:{farm:100,com:100,draft:150,rumor:100,defect:200,fire:150,ambush:100,discord:250,reward:200,gift:300,recruit:100,train:80},
 truceMonths:12,dipPerMonth:2,customPoints:240,eventRate:.12,treasureChance:.3,
 econ:{gold:8,food:30,upkeep:30},draft:{base:300,pol:3},battle:{rounds:8,loss:.25},
 start:{gold:600,food:1500,troops:1000,farm:40,com:40,order:70},
@@ -148,9 +148,10 @@ function showModal(h){document.getElementById('mbox').innerHTML=h;document.getEl
 function closeModal(){document.getElementById('modal').style.display='none'}
 if(typeof document.addEventListener==='function')document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 const alive=f=>C.some(c=>c.o===f);
-const offs=(c,o)=>O.filter(x=>x.c===c&&x.o===o&&!x.dead&&!x.mv);
+const offs=(c,o)=>O.filter(x=>x.c===c&&x.o===o&&!x.dead&&!x.mv&&!x.army);
 const isLord=x=>x.o>=0&&lord[x.o]!==undefined&&O[lord[x.o]]===x;
-function pathLen(a,b){if(a===b)return 0;const seen={[a]:0},q=[a];while(q.length){const u=q.shift();for(const v of C[u].adj){if(seen[v]===undefined){seen[v]=seen[u]+1;if(v===b)return seen[v];q.push(v)}}}return 9}
+function edgeMonths(a,b){return Math.max(1,Math.round(Math.hypot(C[a].x-C[b].x,C[a].y-C[b].y)/100))}
+function pathLen(a,b){if(a===b)return 0;const dist={[a]:0},vis={};let cur=a;while(cur!==undefined&&+cur!==b){vis[cur]=1;for(const v of C[cur].adj){const w=dist[cur]+edgeMonths(+cur,v);if(dist[v]===undefined||w<dist[v])dist[v]=w}let best=1e9,nx;for(const k in dist)if(!vis[k]&&dist[k]<best){best=dist[k];nx=k}cur=nx}return dist[b]===undefined?9:dist[b]}
 const dk=(a,b)=>a<b?a+'-'+b:b+'-'+a;
 const dip=(a,b)=>D[dk(a,b)]||{s:0,fav:20,t:0};
 function setDip(a,b,s,t){const k=dk(a,b);const o=D[k]||(D[k]={s:0,fav:20,t:0});o.s=s;o.t=t||0}
@@ -212,7 +213,7 @@ if(!num(x.loy,0,100)){is.push(`${x.n}忠誠異常`);if(fix)x.loy=clamp(+x.loy,0,
 if(x.dead){if(x.o!==-2||x.c!==-1){is.push(`${x.n}陣亡狀態不一致`);if(fix){x.o=-2;x.c=-1}}}
 else{if(![-1,0,1,2].includes(x.o)){is.push(`${x.n}所屬無效`);if(fix)x.o=-1}
 if(!C[x.c]){is.push(`${x.n}所在城無效`);if(fix)x.c=0}
-else if(x.o>=0&&C[x.c].o!==x.o&&!x.mv)is.push(`${x.n}不在本勢力城池`)}});
+else if(x.o>=0&&C[x.c].o!==x.o&&!x.mv&&!x.army)is.push(`${x.n}不在本勢力城池`)}});
 [0,1,2].forEach(f=>{if(O.some(x=>x.o===f&&!x.dead)){const l=O[lord[f]];if(!l||l.dead||l.o!==f)is.push(`${F[f].n}君主無效`)}});
 Object.keys(D).forEach(k=>{const d=D[k];if(!d||![0,1,2].includes(d.s)||!num(d.fav,0,100)||!num(d.t,0,99)){is.push(`外交 ${k} 異常`);if(fix)delete D[k]}});
 if(TR)Object.keys(TR).forEach(n=>{const s=TR[n];if(!s||typeof s!=='object'){is.push(`寶物「${n}」資料異常`);if(fix)TR[n]=freshTR()[n]}else if(s.h!==-1&&(!O[s.h]||O[s.h].dead)){is.push(`寶物「${n}」持有者無效`);if(fix){s.h=-1;s.f=-1;s.b=[0,0,0]}}});
@@ -220,13 +221,14 @@ if(fix&&is.length){fixOfficers();ensureLords()}return is}
 function openCheck(){if(!C||me<0){alert('請先開始遊戲。');return}const is=selfCheck(false);
 showModal(`<h3>🔍 自檢</h3>${is.length?`發現 ${is.length} 個問題：<ul>${is.map(x=>`<li>${x}</li>`).join('')}</ul><button onclick="selfCheck(true);log('🔍 已自動修復。');draw();show();openCheck()">自動修復</button>`:'✅ 未發現問題。'}<button onclick="closeModal()">關閉</button>`)}
 // ===== 存檔 =====
-function snapshot(){return JSON.stringify({v:5,C,O,me,month,year,over,D,lord,turn,wind,weather,dipLeft,customUsed,diff,sc,TR,quest,chron,t:new Date().toLocaleString()})}
+function snapshot(){return JSON.stringify({v:5,C,O,me,month,year,over,D,lord,turn,wind,weather,dipLeft,customUsed,diff,sc,TR,quest,chron,AR,t:new Date().toLocaleString()})}
 function migrate(d){if(d.v===1){d.D={};d.lord=[0,5,10];d.turn=0;d.wind=0;d.weather='晴';d.dipLeft=CFG.dipPerMonth;d.customUsed=false;d.diff='normal';d.sc=0;
 d.C.forEach((c,i)=>{c.terr=CN[i][3];c.unit=UNIT0[c.terr];c.auto=false});d.O.forEach((o,i)=>{o.tr=ON[i]?ON[i][6]:'';o.dead=false});
 ON.slice(d.O.length).forEach(x=>d.O.push(mkO(x)));d.v=2}if(d.v===2){d.TR=null;d.quest=null;d.v=3}if(d.v===3){d.chron=[];d.v=4}if(d.v===4){d.v=5}return d}
 function restore(s,msg){const d=migrate(JSON.parse(s));
 if(!d||d.v!==5||!Array.isArray(d.C)||d.C.length!==CN.length||!Array.isArray(d.O)||![0,1,2].includes(d.me))throw new Error('格式錯誤');
 C=d.C;O=d.O;me=d.me;month=clamp(+d.month,1,12,1);year=d.year||190;over=!!d.over;D=d.D||{};lord=Array.isArray(d.lord)?d.lord:[0,5,10];turn=d.turn||0;wind=d.wind||0;weather=d.weather||'晴';dipLeft=d.dipLeft||0;customUsed=!!d.customUsed;diff=CFG.diff[d.diff]?d.diff:'normal';sc=d.sc||0;sel=null;pend=null;atkUI=null;trUI=null;flash={};arrows=[];
+AR=Array.isArray(d.AR)?d.AR:[];d.C.forEach(c=>{if(c.mor===undefined)c.mor=70});AR.forEach(a=>a.party.forEach(i=>{if(d.O[i])d.O[i].army=true}));
 TR=(d.TR&&typeof d.TR==='object')?d.TR:freshTR();{const ft=freshTR();Object.keys(ft).forEach(k=>{if(!TR[k])TR[k]=ft[k]})}quest=d.quest||null;chron=Array.isArray(d.chron)?d.chron:[];
 fixOfficers();ensureLords();const bad=selfCheck(true);document.getElementById('log').innerHTML='';log(`已讀取${msg}（${d.t||''}）：你是「${F[me].n}」，${year}年${month}月。`);if(bad.length)log(`🔍 讀檔時自動修復了 ${bad.length} 項資料問題。`);turnStart=snapshot();draw();show()}
 function autoSave(){if(!autoOn||!C||me<0||quiet)return;if(ls.set(AKEY,snapshot()))document.getElementById('auto').textContent='自動存檔 '+new Date().toLocaleTimeString()}
@@ -258,13 +260,14 @@ chronicle(`${SC[sc].n}——${F[f].n}建旗立業，志在天下。`);
 showModal(`<h3>📖 ${SC[sc].n}</h3><div style="max-width:520px;line-height:1.95;font-size:15.5px">${PRO[sc]}</div><br><button onclick="closeModal()">⚔ 開戰</button>`);
 if(typeof Image!=='undefined')['img/event_guandu.jpg','img/event_chibi.jpg'].forEach(u=>{const im=new Image();im.src=u});
 turnStart=snapshot();draw();show();autoSave()}
-function initGame(f,s,df){me=f;sc=s;diff=df;const S=SC[s],st=CFG.start;year=S.y;month=S.m;over=false;sel=null;pend=null;atkUI=null;trUI=null;panelOpen=false;inMenu=false;D={};lord=[0,5,10];turn=0;wind=0;weather='晴';dipLeft=CFG.dipPerMonth;customUsed=false;propAt={};autopilot=false;flash={};arrows=[];
-C=CN.map((c,i)=>({id:i,n:c[0],x:c[1],y:c[2],terr:c[3],unit:UNIT0[c[3]],o:S.own[i],gold:st.gold,food:st.food,troops:st.troops,farm:st.farm,com:st.com,order:st.order,adj:[],auto:false}));
+function initGame(f,s,df){me=f;sc=s;diff=df;const S=SC[s],st=CFG.start;year=S.y;month=S.m;over=false;sel=null;pend=null;atkUI=null;trUI=null;panelOpen=false;inMenu=false;AR=[];D={};lord=[0,5,10];turn=0;wind=0;weather='晴';dipLeft=CFG.dipPerMonth;customUsed=false;propAt={};autopilot=false;flash={};arrows=[];
+C=CN.map((c,i)=>({id:i,n:c[0],x:c[1],y:c[2],terr:c[3],unit:UNIT0[c[3]],o:S.own[i],gold:st.gold,food:st.food,troops:st.troops,farm:st.farm,com:st.com,order:st.order,mor:70,adj:[],auto:false}));
 E.forEach(([a,b])=>{C[a].adj.push(b);C[b].adj.push(a)});C.forEach(c=>{c.troops=Math.round(c.troops*S.mul[c.o]);c.gold=Math.round(c.gold*S.mul[c.o])});
 O=ROSTER.map(mkO);fixOfficers();ensureLords();TR=freshTR();quest=null;chron=[];
 TREASURES.forEach(tr=>{if(!tr.hero)return;const x=O.find(y=>y.n===tr.hero&&!y.dead);if(x)giveItem(tr.n,x)})}
 const SEASON=['冬','春','春','春','夏','夏','夏','秋','秋','秋','冬','冬'];
 const SEAGRAD={'春':'radial-gradient(420px 300px at 55% 40%,#49663f,#2e4630 75%)','夏':'radial-gradient(420px 300px at 55% 40%,#3d5c33,#22351d 75%)','秋':'radial-gradient(420px 300px at 55% 40%,#5f5230,#38301d 75%)','冬':'radial-gradient(420px 300px at 55% 40%,#5d6d75,#333f45 75%)'};
+function proOf(c){return Math.round((c.farm+c.com+c.order)/3)}
 function voroCell(i){let poly=[[2,2],[498,2],[498,448],[2,448]];const a=C[i];
 for(let j=0;j<C.length;j++){if(j===i)continue;const b=C[j],mx=(a.x+b.x)/2,my=(a.y+b.y)/2,dx=b.x-a.x,dy=b.y-a.y,np=[];
 for(let k=0;k<poly.length;k++){const p=poly[k],q=poly[(k+1)%poly.length],dp=(p[0]-mx)*dx+(p[1]-my)*dy,dq=(q[0]-mx)*dx+(q[1]-my)*dy;
@@ -272,10 +275,11 @@ if(dp<=0)np.push(p);
 if((dp<0&&dq>0)||(dp>0&&dq<0)){const t=dp/(dp-dq);np.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t])}}
 poly=np;if(!poly.length)break}
 return poly}
+let AR=[];
 const CITYIMG=[[338,224],[563,348],[640,409],[640,526]];
-function roadPath(a,b){const A=C[a],B=C[b],dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,tier=c=>c.pro>=80?3:c.pro>=55?2:c.pro>=30?1:0,ta=(64+tier(A)*11)/2-3,tb=(64+tier(B)*11)/2-3,x1=A.x+ux*ta,y1=A.y+uy*ta,x2=B.x-ux*tb,y2=B.y-uy*tb,bend=((a*7+b*13)%11-5)*1.7,mx=(x1+x2)/2-uy*bend,my=(y1+y2)/2+ux*bend;
+function roadPath(a,b){const A=C[a],B=C[b],dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,tier=c=>proOf(c)>=80?3:proOf(c)>=55?2:proOf(c)>=30?1:0,ta=(64+tier(A)*11)/2-3,tb=(64+tier(B)*11)/2-3,x1=A.x+ux*ta,y1=A.y+uy*ta,x2=B.x-ux*tb,y2=B.y-uy*tb,bend=((a*7+b*13)%11-5)*1.7,mx=(x1+x2)/2-uy*bend,my=(y1+y2)/2+ux*bend;
 return 'M '+x1.toFixed(1)+' '+y1.toFixed(1)+' Q '+mx.toFixed(1)+' '+my.toFixed(1)+' '+x2.toFixed(1)+' '+y2.toFixed(1)}
-function cityArt(c,hi){const cx=c.x,cy=c.y,gy=cy+15,fc=F[c.o].c,t=c.pro>=80?3:c.pro>=55?2:c.pro>=30?1:0,dw=64+t*11,dh=dw*CITYIMG[t][1]/CITYIMG[t][0],ix=cx-dw/2,iy=gy-dh+7,topY=iy,apex=iy-4;
+function cityArt(c,hi){const cx=c.x,cy=c.y,gy=cy+15,fc=F[c.o].c,t=proOf(c)>=80?3:proOf(c)>=55?2:proOf(c)>=30?1:0,dw=64+t*11,dh=dw*CITYIMG[t][1]/CITYIMG[t][0],ix=cx-dw/2,iy=gy-dh+7,topY=iy,apex=iy-4;
 let g='';
 g+='<ellipse cx="'+cx+'" cy="'+(gy+3)+'" rx="'+(dw/2+7)+'" ry="4.6" fill="#000" opacity=".30"/>';
 g+='<ellipse cx="'+cx+'" cy="'+(gy+1)+'" rx="'+(dw/2+4)+'" ry="3.8" fill="none" stroke="'+fc+'" stroke-width="2.2" opacity=".55"/>';
@@ -295,7 +299,7 @@ if(sel===c.id)g+='<ellipse cx="'+cx+'" cy="'+cyE+'" rx="'+(dw/2+8)+'" ry="'+ryE+
 g+='<circle cx="'+(ix-3)+'" cy="'+(iy+4)+'" r="7.6" fill="'+fc+'" stroke="rgba(0,0,0,.55)" stroke-width="1.1"/><text x="'+(ix-3)+'" y="'+(iy+7.4)+'" fill="#fff" font-size="8.6" font-weight="bold" text-anchor="middle" style="paint-order:stroke" stroke="rgba(0,0,0,.4)" stroke-width="2">'+F[c.o].n+'</text>';
 g+='<circle cx="'+(ix+dw+3)+'" cy="'+(iy+4)+'" r="7.6" fill="#000" opacity=".55"/><text x="'+(ix+dw+3)+'" y="'+(iy+7.4)+'" fill="#ffe9a0" font-size="9" text-anchor="middle">'+c.terr[0]+'</text>';
 return '<g class="c" data-t="'+t+'" onclick="clickCity('+c.id+')">'+g+'</g>'}
-function cityLabel(c){const cx=c.x,gy=c.y+15,fc=F[c.o].c,t=c.pro>=80?3:c.pro>=55?2:c.pro>=30?1:0,dw=64+t*11,dh=dw*CITYIMG[t][1]/CITYIMG[t][0],apex=c.y+15-dh+7-4;let g='';
+function cityLabel(c){const cx=c.x,gy=c.y+15,fc=F[c.o].c,t=proOf(c)>=80?3:proOf(c)>=55?2:proOf(c)>=30?1:0,dw=64+t*11,dh=dw*CITYIMG[t][1]/CITYIMG[t][0],apex=c.y+15-dh+7-4;let g='';
 const pw=c.n.length*14+14;
 g+='<rect x="'+(cx-pw/2)+'" y="'+(gy+5)+'" width="'+pw+'" height="15" rx="4" fill="rgba(16,12,6,.88)" stroke="'+fc+'" stroke-width="1.2"/><text x="'+cx+'" y="'+(gy+16.5)+'" fill="#ffe9b0" font-size="12" font-weight="bold" text-anchor="middle">'+c.n+'</text>';
 g+='<text x="'+cx+'" y="'+(c.y>380?apex-8:gy+33)+'" fill="#ffe9b0" font-size="10.5" text-anchor="middle" style="paint-order:stroke" stroke="#000" stroke-width="3" stroke-opacity=".6">兵'+(c.troops|0)+' 將'+offs(c.id,c.o).length+(c.auto?' 委':'')+'</text>';
@@ -316,6 +320,8 @@ if(j2>=0&&Math.abs(d2-d1)<3&&C[j2].o!==a.o){const key=[p,q].map(pt=>Math.round(p
 if(bords)h+='<g stroke="#1a1206" stroke-width="4" opacity=".38" stroke-linecap="round">'+bords+'</g><g stroke="#f5d98a" stroke-width="1.9" opacity=".9" stroke-linecap="round">'+bords+'</g>';
 E.forEach(([a,b])=>{const d=roadPath(a,b);h+='<path d="'+d+'" fill="none" stroke="#7d6242" stroke-width="4.6" opacity=".38" stroke-linecap="round"/><path d="'+d+'" fill="none" stroke="#e3cd96" stroke-width="1.7" stroke-dasharray="6 5" opacity=".75" stroke-linecap="round"/>'});
 arrows.forEach(a=>h+=`<line class="arw" x1="${C[a.a].x}" y1="${C[a.a].y}" x2="${C[a.b].x}" y2="${C[a.b].y}" stroke="${a.c}" stroke-width="6" stroke-dasharray="8 6"/>`);
+AR.forEach(ar=>{const A=C[ar.from],B=C[ar.to],p=Math.max(.14,1-ar.left/ar.tot),L=Math.hypot(B.x-A.x,B.y-A.y)||1,x=A.x+(B.x-A.x)*p-(B.y-A.y)/L*11,y=A.y+(B.y-A.y)*p+(B.x-A.x)/L*11;
+h+='<g><circle cx="'+x+'" cy="'+y+'" r="8" fill="'+F[ar.f].c+'" stroke="#0d0a06" stroke-width="1.4"/><text x="'+x+'" y="'+(y+3)+'" fill="#fff" font-size="8.5" font-weight="bold" text-anchor="middle" style="paint-order:stroke" stroke="#000" stroke-width="2.5">軍</text><text x="'+x+'" y="'+(y+17.5)+'" fill="#ffe9b0" font-size="8" text-anchor="middle" style="paint-order:stroke" stroke="#000" stroke-width="2.5">'+ar.left+'月</text></g>'});
 const hi=pend?(pend.t==='go'||pend.t==='move'?C.filter(c=>c.o===me&&c.id!==pend.c).map(c=>c.id):C[pend.c].adj):[];
 C.forEach(c=>h+=cityArt(c,hi.includes(c.id)));
 h+=`<rect x="4" y="4" width="98" height="56" rx="7" fill="#000" opacity=".42"/>`;
@@ -339,8 +345,8 @@ function panelOpenUp(){panelOpen=true;panelApply()}
 function show(){if(quiet)return;const el=document.getElementById('info');if(!C)return;panelApply();
 if(sel===null){el.innerHTML='請點選地圖上的城池。';return}
 const c=C[sel];let h=`<h3>${c.n} <small style="color:${F[c.o].c}">${F[c.o].n}</small> <small>${c.terr}・守軍${U[c.unit]}</small><button class="pclose" onclick="panelHide()">收起 »</button></h3>`;
-if(c.o!==me){h+=`兵力 ${c.troops|0}　民心 ${c.order|0}<br>武將：${offs(sel,c.o).map(x=>x.n+(isLord(x)?'👑':'')).join('、')||'無'}<br>外交：${dipText(c.o)}`;el.innerHTML=h;return}
-h+=`金 ${c.gold|0}　糧 ${c.food|0}　兵 ${c.troops|0}<br>農業 ${c.farm|0}　商業 ${c.com|0}　民心 ${c.order|0}<br>
+if(c.o!==me){h+=`兵力 ${c.troops|0}　民心 ${c.order|0}　士氣 ${c.mor|0}<br>武將：${offs(sel,c.o).map(x=>x.n+(isLord(x)?'👑':'')).join('、')||'無'}<br>外交：${dipText(c.o)}`;el.innerHTML=h;return}
+h+=`金 ${c.gold|0}　糧 ${c.food|0}　兵 ${c.troops|0}<br>農業 ${c.farm|0}　商業 ${c.com|0}　民心 ${c.order|0}　士氣 <b style="color:${c.mor>=70?'#9fdc8a':c.mor>=40?'#ffd36b':'#ff9a8a'}">${c.mor|0}</b><br>
 <button onclick="toggleDeleg(${sel})">委任內政：${c.auto?'開':'關'}</button><button onclick="autoNow(${sel})">全城自動內政（本回合）</button>`;
 const fnd=O.filter(x=>x.o<0&&x.found&&x.c===c.id&&!x.dead);if(fnd.length)h+=`<br>🔎 已發現在野人才：${fnd.map(freeInfo).join('、')}`;
 const mvOut=O.filter(x=>x.mv&&x.mv.from===sel&&!x.dead),mvIn=O.filter(x=>x.mv&&x.mv.to===sel&&!x.dead);
@@ -350,13 +356,13 @@ const pool=TR?Object.keys(TR).filter(n=>TR[n].f===me&&TR[n].h===-1):[];if(pool.l
 const L=offs(sel,me);if(!L.length)h+='此城目前沒有武將，請用任一武將的「移動」從我方城池調派（路程越遠，耗時越多月）。';
 L.forEach(o=>{const i=O.indexOf(o),d=o.acted||c.auto,B=(t,l)=>`<button ${d?'disabled':''} onclick="cmd(${i},'${t}')">${l}</button>`;
 h+=`<div class="off ${o.acted?'done':''}"><span class="med" style="background:${F[o.o].c}">${o.n[0]}</span><b>${o.n}${isLord(o)?'👑':''}</b>${o.tr?`〔${o.tr}〕`:''}${itemOf(i)?`　🏺${itemOf(i)}`:''}　武${o.war} 智${o.int} 政${o.pol}　忠誠 <span style="color:${o.loy<40?'#f66':'#cfc'}">${o.loy|0}</span><br>
-${B('farm','開墾')}${B('com','商業')}${B('patrol','巡察')}${B('draft','徵兵')}${B('search','探索')}${B('recruit','登用')}<br>
+${B('farm','開墾')}${B('com','商業')}${B('patrol','巡察')}${B('train','訓練')}${B('draft','徵兵')}${B('search','探索')}${B('recruit','登用')}<br>
 ${B('attack','出征')}${B('rumor','流言')}${B('fire','火計')}${B('defect','策反')}${B('discord','二虎')}<br>
 ${B('move','輸送')}${B('go','移動')}<button onclick="cmd(${i},'reward')">賞賜</button><button onclick="cmd(${i},'item')">寶物</button></div>`});
 el.innerHTML=h}
 function pay(c,g){if(c.gold<g){log('金不足，需要 '+g+'。');return false}c.gold-=g;return true}
 function done(o,m){o.acted=true;log(m);sfx('ok');autoSave()}
-function cmd(i,t){const o=O[i],c=C[o.c];if(over||!o||o.dead||o.o!==me||o.mv)return;
+function cmd(i,t){const o=O[i],c=C[o.c];if(over||!o||o.dead||o.o!==me||o.mv||o.army)return;
 if(t==='reward'){if(isLord(o)){log('君主不需要賞賜。');return}if(!pay(c,CFG.cost.reward))return;o.loy=Math.min(100,o.loy+15);log(`🎁 賞賜${o.n}，忠誠上升。`);sfx('ok');draw();show();return}
 if(t==='item'){const pool=Object.keys(TR).filter(n=>TR[n].f===me&&TR[n].h===-1),cur=itemOf(i);
 if(!pool.length&&!cur){log('目前沒有可配戴的寶物。在城中「探索」有機會找到寶物。');return}
@@ -368,6 +374,7 @@ if(o.acted||c.auto)return;
 if(t==='farm'&&pay(c,CFG.cost.farm)){c.farm=Math.min(100,c.farm+3+o.pol/8+R()*3);done(o,`${o.n}開墾農田。`)}
 else if(t==='com'&&pay(c,CFG.cost.com)){c.com=Math.min(100,c.com+3+o.pol/8+R()*3);done(o,`${o.n}發展商業。`)}
 else if(t==='patrol'){c.order=Math.min(100,c.order+5+o.pol/10);done(o,`${o.n}巡察城內，民心上升。`)}
+else if(t==='train'&&pay(c,CFG.cost.train)){c.mor=Math.min(100,c.mor+10+o.war/6);done(o,`${o.n}操練兵馬，${c.n}士氣上升至 ${c.mor|0}。`)}
 else if(t==='draft'&&pay(c,CFG.cost.draft)){c.troops+=draftN(o);lowerOrder(c,3);done(o,`${o.n}徵集兵員。`)}
 else if(t==='search'){const trs=TREASURES.filter(tr=>{const s=TR[tr.n];return s.h===-1&&s.f===-1&&s.c===c.id});
 if(trs.length&&R()<CFG.treasureChance+o.int/300){const tr=rnd(trs);TR[tr.n].f=me;chronicle(`寶物「${tr.n}」在${c.n}現世，為${F[me].n}所得。`);done(o,`${o.n}在${c.n}發現寶物「${tr.n}」（${itemDesc(tr.n)}）！到武將卡按「寶物」即可配戴。`)}
@@ -399,6 +406,7 @@ function openAttack(o,from,to,max){const mates=offs(from.id,me).filter(x=>x!==o&
 atkUI={oi:O.indexOf(o),from:from.id,to:to.id,n:Math.floor(max*.8),u:rec,pre:0,deps:[]};
 showModal(`<h3>⚔ 出征：${from.n} → ${to.n}</h3>
 <div>主將：<b>${o.n}</b>（武${o.war} 智${o.int}${o.tr?' '+o.tr:''}）　敵軍：${U[to.unit]} ${to.troops|0}（${to.terr}）</div>
+<div>路程：<b>${edgeMonths(from.id,to.id)} 個月</b>${edgeMonths(from.id,to.id)>1?`（長途行軍：部隊離城出發，抵達時士氣約 ${Math.max(0,from.mor-5*edgeMonths(from.id,to.id))}）`:'（鄰城，即刻接戰）'}　士氣：我軍 <b>${from.mor|0}</b>／敵軍 <b>${to.mor|0}</b></div>
 <div style="margin-top:8px">副將（點選切換，最多 2 位；每位攻擊 +5%，特技亦生效）：</div>
 <div>${mates.length?mates.map(x=>`<button id="atkDep${O.indexOf(x)}" onclick="atkDep(${O.indexOf(x)})">${x.n}（武${x.war} 智${x.int}${x.tr?' '+x.tr:''}）</button>`).join(' '):'（同城沒有可偕同出征的武將）'}</div>
 <div style="margin-top:8px">兵力：<input type="range" min="200" max="${max}" step="50" value="${atkUI.n}" oninput="atkTroops(this.value)" style="width:50%;vertical-align:middle"> <b id="atkN">${atkUI.n}</b>（兵糧需 <span id="atkF">${Math.ceil(atkUI.n/3)}</span>，現有 ${from.food|0}）</div>
@@ -449,7 +457,9 @@ function fire(o,to){const di=Math.max(0,...offs(to.id,to.o).map(x=>x.int));const
 const p=.3+(o.int-di)/150+(wx==='風'?.3:0)-(wx==='雨'?.4:0)+(o.tr==='火攻'?.15:0);
 if(R()<p){const loss=Math.floor(to.troops*(.15+R()*.15+(wx==='風'?.1:0)));to.troops-=loss;to.food*=.8;return `火計成功！${to.n}損兵 ${loss}，糧草被焚。`}return `火計被識破${wx==='雨'?'（雨天不利）':''}。`}
 function launch(o,from,to,n,unit,pre=0,party=null){n=Math.min(n,Math.max(0,Math.floor(from.troops)-100));if(n<=0)return;if(pre===1)from.gold-=CFG.cost.fire;if(pre===2)from.gold-=CFG.cost.ambush;
-from.food-=n/3;from.troops-=n;const P=party||[o];P.forEach(x=>x.acted=true);fl([from.id,to.id],from.id,to.id,F[o.o].c);to.ash=turn;battle(o,from,to,n,unit,pre,P)}
+from.food-=n/3;from.troops-=n;const P=party||[o];P.forEach(x=>x.acted=true);const months=edgeMonths(from.id,to.id);
+if(months<=1){fl([from.id,to.id],from.id,to.id,F[o.o].c);to.ash=turn;battle(o,from,to,n,unit,pre,P,from.mor)}
+else{P.forEach(x=>x.army=true);AR.push({f:o.o,from:from.id,to:to.id,left:months,tot:months,n,u:unit,pre,party:P.map(x=>O.indexOf(x)),mor:from.mor});flog(o.o,`⚔ ${P.map(x=>x.n).join('、')}率 ${n} 兵自${from.n}開拔進攻${to.n}——路程 ${months} 個月，長途行軍損耗士氣（出發士氣 ${from.mor|0}）。`,o.o===me,true)}}
 function kill(x){const i=O.indexOf(x),f0=x.o,wasLord=lord[f0]===i;dropItem(x);
 if(DEATH[x.n]){log(`💬 ${x.n}：「${DEATH[x.n]}」`,true);chronicle(`${x.n}陣亡，遺言：『${DEATH[x.n]}』`)}else if(wasLord&&f0>=0)chronicle(`${F[f0].n}君主${x.n}陣亡。`);
 x.dead=true;x.c=-1;x.o=-2;if(wasLord)lordLost(f0)}
@@ -457,12 +467,13 @@ function lordLost(f){const mem=O.filter(x=>x.o===f&&!x.dead);if(!mem.length){lor
 const nl=mem.sort((a,b)=>b.pol-a.pol)[0];lord[f]=O.indexOf(nl);chronicle(`${F[f].n}君主更替——${nl.n}繼任，全軍動搖。`);mem.forEach(x=>x.loy=Math.max(0,x.loy-25));
 C.filter(c=>c.o===f).forEach(c=>{c.troops=Math.floor(c.troops*.7);lowerOrder(c,20)});log(`👑 ${F[f].n}軍君主陣亡！由${nl.n}繼任，全軍動搖。`,true)}
 function factionFall(f){log(`☠ ${F[f].n}軍滅亡！`,true);chronicle(`${F[f].n}軍滅亡，退出天下之爭。`);banner(`${F[f].n}軍滅亡！`,'天下之勢，又變了');O.forEach(x=>{if(x.o===f&&!x.dead){x.o=-1;x.found=true;delete x.mv;syncItem(x)}})}
-function battle(a,from,to,n,ua,pre=0,party=null){const P=party||[a],att=a.o,prev=to.o,dOff=offs(to.id,prev).sort((x,y)=>y.war-x.war),orig=to.troops;let d=dOff[0]||{n:'民兵',war:30,int:30,tr:''};
+function battle(a,from,to,n,ua,pre=0,party=null,morA=null){const P=party||[a],att=a.o,prev=to.o,dOff=offs(to.id,prev).sort((x,y)=>y.war-x.war),orig=to.troops;let d=dOff[0]||{n:'民兵',war:30,int:30,tr:''};const mA=morA===null||morA===undefined?from.mor||70:morA,mD=to.mor===undefined?70:to.mor;
 const inv=att===me||prev===me,warn=prev===me&&att!==me,ud=to.unit,say=(t,w)=>flog(att,t,inv,w&&warn);
 say(`${P.length>1?P.map(x=>x.n).join('、'):a.n}自${from.n}率 ${n} ${U[ua]}進攻${to.n}（${F[prev].n}・${to.terr}・守軍${U[ud]} ${to.troops|0}）${pre?'，戰前計略：'+PRE[pre]:''}。`,true);if(inv)sfx('battle');
 let ma=advm(ua,ud),md=advm(ud,ua);const wx=wind>0?'風':weather;
 if(ua===1&&(to.terr==='山地'||to.terr==='水域'))ma*=.85;
 if(wx==='雨'){if(ua===1)ma*=.85;if(ud===1)md*=.85}
+ma*=0.72+mA*0.0056;md*=0.72+mD*0.0056;
 if(P.some(x=>x.tr==='騎神')&&ua===1)ma*=1.1;if(P.some(x=>x.tr==='強弓')&&ua===2)ma*=1.1;if(P.some(x=>x.tr==='水戰')&&to.terr==='水域')ma*=1.1;if(P.length>1)ma*=1+.05*(P.length-1);
 if(d.tr==='騎神'&&ud===1)md*=1.1;if(d.tr==='強弓'&&ud===2)md*=1.1;if(d.tr==='水戰'&&to.terr==='水域')md*=1.1;
 let force=false;
@@ -486,8 +497,8 @@ offs(to.id,prev).forEach(x=>{const al=C[to.id].adj.filter(k=>C[k].o===prev);
 if(isLord(x)){if(al.length&&R()<.7){x.c=rnd(al);say(`　${x.n}（君主）突圍至${C[x.c].n}。`,true)}else{say(`　${x.n}（君主）被俘處斬。`,true);kill(x)}}
 else if(R()<.4){x.o=att;x.c=to.id;x.loy=55;say(`　${x.n}投降並加入。`,true)}
 else if(al.length){x.c=rnd(al);say(`　${x.n}敗退至${C[x.c].n}。`,true)}else{x.o=-1;x.found=true;say(`　${x.n}流落在野。`,true)}});
-to.o=att;to.troops=Math.floor(at);to.gold/=2;to.food=to.food/2+n/6;to.order=40;P.forEach(x=>{if(!x.dead)x.c=to.id});if(!alive(prev))factionFall(prev)}
-else{say(`⚔ 進攻${to.n}失敗，${a.n}退回，餘兵 ${Math.max(0,at)|0}；守軍剩 ${Math.max(Math.min(orig,100),dt|0)}。`,true);from.troops+=Math.max(0,Math.floor(at));from.food+=n/6;to.troops=Math.max(Math.min(Math.floor(orig),100),Math.floor(dt))}
+to.o=att;to.troops=Math.floor(at);to.gold/=2;to.food=to.food/2+n/6;to.order=40;to.mor=45;P.forEach(x=>{if(!x.dead)x.c=to.id});if(!alive(prev))factionFall(prev)}
+else{say(`⚔ 進攻${to.n}失敗，${a.n}退回，餘兵 ${Math.max(0,at)|0}；守軍剩 ${Math.max(Math.min(orig,100),dt|0)}。`,true);from.troops+=Math.max(0,Math.floor(at));from.food+=n/6;from.mor=Math.max(0,(from.mor||70)-5);to.troops=Math.max(Math.min(Math.floor(orig),100),Math.floor(dt));to.mor=Math.max(0,mD-8)}
 checkEnd()}
 function checkEnd(){if(over)return;const mine=me>=0?C.filter(c=>c.o===me).length:-1;
 const fin=(t,w)=>{over=true;chronicle(w?'天下統一——亂世終結，四海歸一。':`${F[me].n}軍覆滅，霸業成空。`);if(w)sfx('win');ask(()=>showModal(`<h3>${t}</h3>歷時 ${turn} 個月（${year}年${month}月）。<br>`+[0,1,2].map(f=>`${F[f].n}：${C.filter(c=>c.o===f).length} 城`).join('　')+`<br><button onclick="toMenu()">返回主選單</button><button onclick="closeModal()">繼續檢視</button>`),0)};
@@ -498,6 +509,7 @@ const thrOf=(c,f)=>Math.max(0,...c.adj.filter(k=>C[k].o!==f&&atWar(f,C[k].o)).ma
 function domestic(c,o,f,pl){if(o.acted)return '';const front=c.adj.some(k=>C[k].o!==f&&atWar(f,C[k].o)),want=front?Math.max(1800,thrOf(c,f)*1.3):1100,r=R();let m='';
 if(c.troops<want&&c.gold>=CFG.cost.draft){c.gold-=CFG.cost.draft;c.troops+=draftN(o);lowerOrder(c,3);m='徵兵'}
 else if(c.order<60){c.order=Math.min(100,c.order+5+o.pol/10);m='安撫民心'}
+else if(c.mor<50&&c.gold>=CFG.cost.train){c.gold-=CFG.cost.train;c.mor=Math.min(100,c.mor+10+o.war/6);m='訓練士氣'}
 else if(r<.4&&c.gold>=CFG.cost.farm){c.gold-=CFG.cost.farm;c.farm=Math.min(100,c.farm+3+o.pol/8);m='開墾農田'}
 else if(r<.8&&c.gold>=CFG.cost.com){c.gold-=CFG.cost.com;c.com=Math.min(100,c.com+3+o.pol/8);m='發展商業'}
 else{const fr=O.filter(x=>x.o<0&&x.c===c.id&&!x.dead);
@@ -565,9 +577,20 @@ function economy(){C.forEach(c=>{const mult=(me>=0&&c.o!==me)?CFG.diff[diff].inc
 if(month===7)c.gold+=c.com*CFG.econ.gold*c.order/100*mult|0;if(month===10)c.food+=c.farm*CFG.econ.food*c.order/100*mult|0;
 c.food-=c.troops/CFG.econ.upkeep;if(c.food<0){c.food=0;c.troops*=.9;lowerOrder(c,5)}
 c.order=Math.max(0,Math.min(100,c.order+(c.order<50?1:-.5)));
-if(c.order<20&&R()<.1){c.troops*=.8;log(`${F[c.o].n}的${c.n}發生民變！`,c.o===me,c.o===me)}});
+if(c.order<20&&R()<.1){c.troops*=.8;log(`${F[c.o].n}的${c.n}發生民變！`,c.o===me,c.o===me)}
+const mT=55+c.order*.3-(c.food<c.troops/5?15:0);c.mor=Math.max(0,Math.min(100,(c.mor===undefined?70:c.mor)+(mT-(c.mor===undefined?70:c.mor)>0?3:-3)))});
 if(month===7)log('💰 夏季收稅。');if(month===10)log('🌾 秋季收成。')}
 function monthly(){turn++;month++;if(month>12){month=1;year++}dipLeft=CFG.dipPerMonth;
+AR=AR.filter(ar=>{const P=ar.party.map(i=>O[i]).filter(x=>x&&!x.dead);ar.left--;ar.mor=Math.max(0,ar.mor-5);
+if(!P.length){log(`🚩 ${F[ar.f].n}進攻${C[ar.to].n}的部隊失去主將，途中潰散。`,ar.f===me||C[ar.to].o===me);return false}
+if(ar.left>0)return true;
+const to=C[ar.to];P.forEach(x=>x.army=false);
+let ret=C[ar.from].o===ar.f?C[ar.from]:C.filter(c=>c.o===ar.f).sort((a,b)=>pathLen(ar.to,a.id)-pathLen(ar.to,b.id))[0];
+if(!ret){P.forEach(x=>{x.o=-1;x.found=true;x.c=to.id});log(`🚩 ${F[ar.f].n}軍抵達${to.n}時後方已失，部隊潰散。`,ar.f===me||to.o===me);return false}
+if(to.o===ar.f){to.troops+=ar.n;P.forEach(x=>x.c=to.id);log(`🏃 ${F[ar.f].n}軍抵達${to.n}，與守軍會合。`,ar.f===me)}
+else if(!atWar(ar.f,to.o)){ret.troops+=ar.n;P.forEach(x=>x.c=ret.id);log(`🕊 ${F[ar.f].n}軍抵達${to.n}時戰局已變，折返${ret.n}。`,ar.f===me||to.o===me)}
+else{to.ash=turn;P.forEach(x=>x.c=ret.id);battle(P[0],ret,to,ar.n,ar.u,ar.pre,P,ar.mor)}
+return false});
 O.forEach(x=>{if(!x.mv||x.dead)return;if(x.o<0){delete x.mv;return}if(--x.mv.left>0)return;const to=C[x.mv.to];delete x.mv;x.c=to.id;
 if(to.o===x.o){if(x.o===me)log(`🏃 ${x.n}抵達${to.n}。`,true)}
 else if(isLord(x)&&C.some(c=>c.o===x.o)){const safe=C.filter(c=>c.o===x.o).sort((a,b)=>pathLen(to.id,a.id)-pathLen(to.id,b.id))[0];x.c=safe.id;log(`🏃 ${x.n}趕到${to.n}時城池已易主，突圍至${safe.n}。`,true)}
@@ -591,7 +614,7 @@ if(k==='流民'){c.troops+=300;c.food=Math.max(0,c.food-300)}
 if(k==='異寶'){const av=TREASURES.filter(tr=>TR[tr.n].h===-1&&TR[tr.n].f===-1);if(av.length){const tr=rnd(av);log(`🏺 傳聞：寶物「${tr.n}」（${itemDesc(tr.n)}）藏在${C[tr.c].n}一帶，派武將去「探索」吧！`,C[tr.c].o===me)}else{c.order=Math.min(100,c.order+10);log(`🌪 ${F[c.o].n}的${c.n}發生「祥瑞」。`,c.o===me)}}
 else log(`🌪 ${F[c.o].n}的${c.n}發生「${k}」。`,c.o===me)}}
 function endTurn(){if(over||!C||me<0)return;pend=null;
-const idle=O.filter(x=>x.o===me&&!x.dead&&!x.acted&&!x.mv&&!C[x.c].auto).length;if(idle&&!confirm(`還有 ${idle} 位武將尚未行動，確定結束回合？`))return;
+const idle=O.filter(x=>x.o===me&&!x.dead&&!x.acted&&!x.mv&&!x.army&&!C[x.c].auto).length;if(idle&&!confirm(`還有 ${idle} 位武將尚未行動，確定結束回合？`))return;
 C.filter(c=>c.o===me&&c.auto).forEach(delegRun);runMonth(true)}
 function runMonth(withUI){const before=stat();log(`<span class="hd">=== ${year}年${month}月　電腦行動 ===</span>`);
 [0,1,2].filter(f=>f!==me).forEach(f=>{if(alive(f)){aiDip(f);aiTurn(f)}});
