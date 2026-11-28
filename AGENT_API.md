@@ -169,3 +169,8 @@ with sync_playwright() as p:
 - Agent 勢力不會被內建 AI 代打：沒下達的指令就等於按兵不動，記得每個月都要給指令（或用 `release()` 還給 AI）。
 - 觀戰演示（`SGS.demo`）與 Agent 接口互斥使用：演示中不要 claim/advance。
 - 接口版本：`SGS.version`（目前 `'18'`）。
+## 經濟戰（v21）
+
+- 計略（type:'cmd'，需 officer + target 相鄰敵城）：`grain` 購糧（抽走敵城糧倉、半數運回；敵糧不足養兵時士氣跌、逃兵）、`coin` 偽幣（敵城 ecoC=3：三個月商業收入減半、民心緩降）、`block` 斷商（敵城 ecoB=2：兩個月無金收入）。成本 cost.grain/coin/block（預設 200/150/180）。同城已有同類效果時 doTarget 會在付款前拒絕。
+- 外交（type:'dip'）：kind `embargo` 宣佈禁運（佔 1 次外交次數；對方全城商業收入 ×0.6、好感每月 -4，同盟不可禁運，停戰中禁運即破約）、`lift` 解除禁運（免費）、`appease` 送禮求和解除對方對你的禁運（gift×2 金 + 1 次外交次數）。AI 勢力每月可能自動送禮求和解除禁運。
+- 狀態：存檔含 `EMB`（`'a>b':1`）；城池欄位 `ecoC`/`ecoB` 為剩餘月數。巡察（patrol）與委任內政有機率查緝清除 ecoC/ecoB。電腦 AI 會以 aiEco 使用三招（富裕、交戰、相鄰時）。
