@@ -265,83 +265,61 @@ O=ROSTER.map(mkO);fixOfficers();ensureLords();TR=freshTR();quest=null;chron=[];
 TREASURES.forEach(tr=>{if(!tr.hero)return;const x=O.find(y=>y.n===tr.hero&&!y.dead);if(x)giveItem(tr.n,x)})}
 const SEASON=['冬','春','春','春','夏','夏','夏','秋','秋','秋','冬','冬'];
 const SEAGRAD={'春':'radial-gradient(420px 300px at 55% 40%,#49663f,#2e4630 75%)','夏':'radial-gradient(420px 300px at 55% 40%,#3d5c33,#22351d 75%)','秋':'radial-gradient(420px 300px at 55% 40%,#5f5230,#38301d 75%)','冬':'radial-gradient(420px 300px at 55% 40%,#5d6d75,#333f45 75%)'};
-function shade(hex,p){const n=parseInt(hex.slice(1),16),f=v=>Math.max(0,Math.min(255,Math.round(p>0?v+(255-v)*p:v*(1+p))));return '#'+[f(n>>16&255),f(n>>8&255),f(n&255)].map(v=>v.toString(16).padStart(2,'0')).join('')}
-function roofP(cx,y,hw,rh){return 'M '+(cx-hw-4)+' '+(y+1.2)+' Q '+(cx-hw*.55)+' '+(y-rh*.30)+' '+(cx-hw*.22)+' '+(y-rh)+' L '+(cx+hw*.22)+' '+(y-rh)+' Q '+(cx+hw*.55)+' '+(y-rh*.30)+' '+(cx+hw+4)+' '+(y+1.2)+' Q '+cx+' '+(y-rh*.16)+' '+(cx-hw-4)+' '+(y+1.2)+' Z'}
-function cityArt(c,hi){const cx=c.x,cy=c.y,gy=cy+15,fc=F[c.o].c,t=c.pro>=80?3:c.pro>=55?2:c.pro>=30?1:0,w=19+t*3.5,wallH=11.5+t*1.4,wallTop=gy-wallH,kw=10.5+t*2.2,winter=SEASON[month-1]==='冬',id=c.id;
-let g='<defs>'
-+'<linearGradient id="wg'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b3ab97"/><stop offset=".55" stop-color="#8f8672"/><stop offset="1" stop-color="#6d6455"/></linearGradient>'
-+'<linearGradient id="rg'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+shade(fc,.34)+'"/><stop offset=".6" stop-color="'+fc+'"/><stop offset="1" stop-color="'+shade(fc,-.32)+'"/></linearGradient>'
-+'<linearGradient id="kg'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a08e70"/><stop offset="1" stop-color="#6b5840"/></linearGradient>'
-+'<radialGradient id="mg'+id+'" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#5d7046"/><stop offset=".75" stop-color="#485a35"/><stop offset="1" stop-color="#485a35" stop-opacity="0"/></radialGradient>'
-+'<clipPath id="wc'+id+'"><rect x="'+(cx-w)+'" y="'+wallTop+'" width="'+(w*2)+'" height="'+wallH+'"/></clipPath></defs>';
-g+='<ellipse cx="'+cx+'" cy="'+(gy+3)+'" rx="'+(w+19)+'" ry="7" fill="url(#mg'+id+')"/>';
-g+='<ellipse cx="'+cx+'" cy="'+(gy+2)+'" rx="'+(w+10)+'" ry="3.6" fill="#000" opacity=".22"/>';
-if(t>=2){g+='<g opacity=".85"><rect x="'+(cx-w-27)+'" y="'+(gy-7)+'" width="17" height="9" rx="1.5" fill="#7d8f3f" stroke="#5c6c2c" stroke-width=".7"/><path d="M '+(cx-w-24)+' '+(gy-7)+' L '+(cx-w-24)+' '+(gy+2)+' M '+(cx-w-19)+' '+(gy-7)+' L '+(cx-w-19)+' '+(gy+2)+' M '+(cx-w-14)+' '+(gy-7)+' L '+(cx-w-14)+' '+(gy+2)+'" stroke="#5c6c2c" stroke-width=".6"/></g>';
-g+='<g opacity=".85"><rect x="'+(cx+w+10)+'" y="'+(gy-7)+'" width="17" height="9" rx="1.5" fill="#b3a04e" stroke="#8a7a34" stroke-width=".7"/><path d="M '+(cx+w+13)+' '+(gy-7)+' L '+(cx+w+13)+' '+(gy+2)+' M '+(cx+w+18)+' '+(gy-7)+' L '+(cx+w+18)+' '+(gy+2)+' M '+(cx+w+23)+' '+(gy-7)+' L '+(cx+w+23)+' '+(gy+2)+'" stroke="#8a7a34" stroke-width=".6"/></g>'}
-const houses=Math.min(4,Math.floor(c.pro/24));
-for(let k=0;k<houses;k++){const hx=cx+(k%2?1:-1)*(w+7+Math.floor(k/2)*11);g+='<rect x="'+(hx-4.6)+'" y="'+(gy-5.6)+'" width="9.2" height="5.6" fill="#b09a72" stroke="#6e5a3e" stroke-width=".6"/><path d="'+roofP(hx,gy-5.2,5.6,3.6)+'" fill="#7a5c38" stroke="rgba(0,0,0,.3)" stroke-width=".5"/>'}
-if(t>=1){const tx2=cx-w-9;g+='<rect x="'+(tx2-.8)+'" y="'+(gy-4)+'" width="1.6" height="4" fill="#5d4a30"/><circle cx="'+tx2+'" cy="'+(gy-6.5)+'" r="3.6" fill="#4c6b3a"/><circle cx="'+(tx2-2.4)+'" cy="'+(gy-4.8)+'" r="2.5" fill="#5a7c44"/>'}
+function voroCell(i){let poly=[[2,2],[498,2],[498,448],[2,448]];const a=C[i];
+for(let j=0;j<C.length;j++){if(j===i)continue;const b=C[j],mx=(a.x+b.x)/2,my=(a.y+b.y)/2,dx=b.x-a.x,dy=b.y-a.y,np=[];
+for(let k=0;k<poly.length;k++){const p=poly[k],q=poly[(k+1)%poly.length],dp=(p[0]-mx)*dx+(p[1]-my)*dy,dq=(q[0]-mx)*dx+(q[1]-my)*dy;
+if(dp<=0)np.push(p);
+if((dp<0&&dq>0)||(dp>0&&dq<0)){const t=dp/(dp-dq);np.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t])}}
+poly=np;if(!poly.length)break}
+return poly}
+const CITYIMG=[[338,224],[563,348],[640,409],[640,526]];
+function cityArt(c,hi){const cx=c.x,cy=c.y,gy=cy+15,fc=F[c.o].c,t=c.pro>=80?3:c.pro>=55?2:c.pro>=30?1:0,dw=64+t*11,dh=dw*CITYIMG[t][1]/CITYIMG[t][0],ix=cx-dw/2,iy=gy-dh+7,topY=iy,apex=iy-4;
+let g='';
+g+='<ellipse cx="'+cx+'" cy="'+(gy+3)+'" rx="'+(dw/2+7)+'" ry="4.6" fill="#000" opacity=".30"/>';
+g+='<ellipse cx="'+cx+'" cy="'+(gy+1)+'" rx="'+(dw/2+4)+'" ry="3.8" fill="none" stroke="'+fc+'" stroke-width="2.2" opacity=".55"/>';
 const tents=Math.min(3,Math.floor(c.troops/3200));
-for(let k=0;k<tents;k++){const tx=cx-w+4+k*10.5;g+='<polygon points="'+tx+','+gy+' '+(tx+7.6)+','+gy+' '+(tx+3.8)+','+(gy-6)+'" fill="#66705a" stroke="#3c4433" stroke-width=".6"/><line x1="'+(tx+3.8)+'" y1="'+(gy-6)+'" x2="'+(tx+3.8)+'" y2="'+gy+'" stroke="#3c4433" stroke-width=".5"/>'}
-// keep: stacked stories behind the wall
-const stories=t===0?1:t===1?1:t===2?2:3;let sy=wallTop+2,topY=sy;
-for(let s2=0;s2<stories;s2++){const kw2=kw*(1-.17*s2),bh=s2===stories-1?9.5:8.2;
-g+='<rect x="'+(cx-kw2)+'" y="'+(sy-bh)+'" width="'+(kw2*2)+'" height="'+bh+'" fill="url(#kg'+id+')" stroke="#4e4130" stroke-width=".7"/>';
-const nw=kw2>11?3:2;for(let q=0;q<nw;q++){const wx=cx-kw2+3.4+q*((kw2*2-6.8)/Math.max(1,nw-1||1));g+='<rect x="'+(wx-1.3)+'" y="'+(sy-bh+2.6)+'" width="2.6" height="3.6" fill="#ffdf8a" opacity=".9" stroke="#4e4130" stroke-width=".4"/>'}
-g+='<rect x="'+(cx-kw2-1.5)+'" y="'+(sy-1.2)+'" width="'+(kw2*2+3)+'" height="1.6" fill="#54432c"/>';
-const rh=5.6-s2*.5;g+='<path d="'+roofP(cx,sy-bh,kw2+1.5,rh)+'" fill="url(#rg'+id+')" stroke="rgba(0,0,0,.38)" stroke-width=".7"/>';
-for(let q=1;q<=3;q++){const f2=q/4;g+='<path d="M '+(cx-kw2*f2*1.06)+' '+(sy-bh-rh*(1-Math.abs(f2-.5)*1.15)+1.4)+' L '+(cx-kw2*f2*1.06)+' '+(sy-bh+.6)+'" stroke="rgba(0,0,0,.16)" stroke-width=".6"/>';g+='<path d="M '+(cx+kw2*f2*1.06)+' '+(sy-bh-rh*(1-Math.abs(f2-.5)*1.15)+1.4)+' L '+(cx+kw2*f2*1.06)+' '+(sy-bh+.6)+'" stroke="rgba(0,0,0,.16)" stroke-width=".6"/>'}
-if(winter)g+='<path d="'+roofP(cx,sy-bh,kw2+1.5,rh)+'" fill="#fff" opacity=".38"/>';
-topY=sy-bh-rh;sy=topY+1.5}
-g+='<circle cx="'+cx+'" cy="'+(topY-1.6)+'" r="1.7" fill="#ffd36b" stroke="#7a5c00" stroke-width=".5"/><line x1="'+cx+'" y1="'+(topY-1)+'" x2="'+cx+'" y2="'+(topY-8)+'" stroke="#3a2c17" stroke-width="1.1"/>';
-g+='<path d="M '+cx+' '+(topY-8.4)+' C '+(cx+3.4)+' '+(topY-9.6)+' '+(cx+6.4)+' '+(topY-7.6)+' '+(cx+9.4)+' '+(topY-8.8)+' L '+cx+' '+(topY-4.2)+' Z" fill="'+shade(fc,.12)+'" stroke="rgba(0,0,0,.3)" stroke-width=".5"/>';
-const apex=topY-9.6;
-// hanging banner with the faction character
-g+='<rect x="'+(cx+kw*.45)+'" y="'+(wallTop-13)+'" width="7" height="13.5" rx="1" fill="'+shade(fc,-.28)+'" stroke="#ffd36b" stroke-width=".7"/><text x="'+(cx+kw*.45+3.5)+'" y="'+(wallTop-3.2)+'" fill="#ffd36b" font-size="6.4" font-weight="bold" text-anchor="middle">'+F[c.o].n+'</text>';
-if(O.some(x=>x.c===c.id&&isLord(x)&&!x.dead&&!x.mv))g+='<path d="M '+(cx-kw-6)+' '+(wallTop-16)+' l4 4 l-4 4 l-4 -4 Z" fill="#ffd36b" stroke="#7a5c00" stroke-width=".7"/>';
-// wall
-g+='<rect x="'+(cx-w)+'" y="'+wallTop+'" width="'+(w*2)+'" height="'+wallH+'" fill="url(#wg'+id+')" stroke="#514a3c" stroke-width=".9"/>';
-let bricks='';for(let ry2=wallTop+3.4;ry2<gy-1;ry2+=3.4)bricks+='<line x1="'+(cx-w)+'" y1="'+ry2+'" x2="'+(cx+w)+'" y2="'+ry2+'"/>';
-g+='<g clip-path="url(#wc'+id+')" stroke="rgba(0,0,0,.13)" stroke-width=".7">'+bricks+'</g>';
-g+='<line x1="'+(cx-w)+'" y1="'+(wallTop+.8)+'" x2="'+(cx+w)+'" y2="'+(wallTop+.8)+'" stroke="rgba(255,255,255,.28)" stroke-width=".9"/>';
-if(t>=1){const n=Math.max(2,Math.floor(w/4.2));for(let k=0;k<=n;k++){const bx=cx-w+1.6+k*((w*2-6.4)/n);g+='<rect x="'+bx+'" y="'+(wallTop-3.1)+'" width="3.3" height="3.1" fill="#8f8672" stroke="#514a3c" stroke-width=".5"/>'}}
-[-1,1].forEach(s3=>{const tx3=cx+s3*w-s3*4;g+='<rect x="'+(tx3-4)+'" y="'+(wallTop-6.5)+'" width="8" height="'+(wallH+6.5)+'" fill="url(#kg'+id+')" stroke="#4e4130" stroke-width=".7"/><path d="'+roofP(tx3,wallTop-6.2,5.4,4.4)+'" fill="url(#rg'+id+')" stroke="rgba(0,0,0,.38)" stroke-width=".6"/>'});
-g+='<path d="M '+(cx-4.1)+' '+gy+' L '+(cx-4.1)+' '+(gy-4.4)+' Q '+cx+' '+(gy-9.2)+' '+(cx+4.1)+' '+(gy-4.4)+' L '+(cx+4.1)+' '+gy+' Z" fill="#1f150c"/>';
-g+='<rect x="'+(cx-3.4)+'" y="'+(gy-6.2)+'" width="3.3" height="6.2" fill="#6e3524" stroke="#3c1e12" stroke-width=".5"/><rect x="'+(cx+.1)+'" y="'+(gy-6.2)+'" width="3.3" height="6.2" fill="#63301f" stroke="#3c1e12" stroke-width=".5"/>';
-g+='<circle cx="'+(cx-1.7)+'" cy="'+(gy-3.4)+'" r=".55" fill="#c9a227"/><circle cx="'+(cx+1.7)+'" cy="'+(gy-3.4)+'" r=".55" fill="#c9a227"/>';
-if(t>=2){g+='<rect x="'+(cx-6.5)+'" y="'+(wallTop-9.5)+'" width="13" height="9.5" fill="url(#kg'+id+')" stroke="#4e4130" stroke-width=".7"/><path d="'+roofP(cx,wallTop-9.2,8.6,4.6)+'" fill="url(#rg'+id+')" stroke="rgba(0,0,0,.38)" stroke-width=".6"/>'}
+for(let k=0;k<tents;k++){const tx=cx-dw/2+3+k*10.5;g+='<polygon points="'+tx+','+(gy+2)+' '+(tx+7.6)+','+(gy+2)+' '+(tx+3.8)+','+(gy-3.8)+'" fill="#66705a" stroke="#2e3524" stroke-width=".6"/>'}
+g+='<image href="img/city'+t+'.png" x="'+ix+'" y="'+iy+'" width="'+dw+'" height="'+dh+'"/>';
+if(O.some(x=>x.c===c.id&&isLord(x)&&!x.dead&&!x.mv))g+='<path d="M '+(ix+3)+' '+(iy+10)+' l4.6 4.6 l-4.6 4.6 l-4.6 -4.6 Z" fill="#ffd36b" stroke="#7a5c00" stroke-width=".8"/>';
 const ash=c.ash!==undefined&&turn-c.ash<=1,unrest=c.order<35;
-if(ash){for(let k=0;k<3;k++)g+='<circle class="smk" style="animation-delay:'+(k*.7)+'s" cx="'+(cx-4+k*4.5)+'" cy="'+(topY-5-k*2)+'" r="'+(3+k)+'" fill="#8a8074" opacity=".65"/>';
-g+='<circle cx="'+(cx-2)+'" cy="'+(wallTop-2)+'" r="1.4" fill="#ff9a3c"/><circle cx="'+(cx+3)+'" cy="'+(wallTop-4)+'" r="1.1" fill="#ff7733"/>'}
-else if(unrest){for(let k=0;k<2;k++)g+='<circle class="smk" style="animation-delay:'+(k*.9)+'s" cx="'+(cx-3+k*6)+'" cy="'+(topY-5-k*2)+'" r="'+(2.6+k)+'" fill="#cfd4d8" opacity=".4"/>'}
-const ryE=(gy-apex)/2+7,cyE=(gy+apex)/2;
-if(c.order<30)g+='<ellipse cx="'+cx+'" cy="'+cyE+'" rx="'+(w+13)+'" ry="'+ryE+'" fill="none" stroke="#ff3030" stroke-width="2.5" stroke-dasharray="4 3"/>';
-if(hi)g+='<ellipse cx="'+cx+'" cy="'+cyE+'" rx="'+(w+16)+'" ry="'+(ryE+3)+'" fill="none" stroke="#ffd36b" stroke-width="3" stroke-dasharray="5 4"/>';
-if(flash[c.id])g+='<ellipse cx="'+cx+'" cy="'+cyE+'" rx="'+(w+13)+'" ry="'+ryE+'" fill="#ff2020" class="hitov"/>';
-if(sel===c.id)g+='<ellipse cx="'+cx+'" cy="'+cyE+'" rx="'+(w+13)+'" ry="'+ryE+'" fill="none" stroke="#ffd36b" stroke-width="2.5" class="selring"/>';
-g+='<circle cx="'+(cx-w-10)+'" cy="'+(cy-32)+'" r="8" fill="#000" opacity=".5"/><text x="'+(cx-w-10)+'" y="'+(cy-28.5)+'" fill="#ffe9a0" font-size="10" text-anchor="middle">'+c.terr[0]+'</text>';
-const pw=c.n.length*14+14;
-g+='<rect x="'+(cx-pw/2)+'" y="'+(gy+4)+'" width="'+pw+'" height="15" rx="4" fill="rgba(16,12,6,.88)" stroke="'+fc+'" stroke-width="1.2"/><text x="'+cx+'" y="'+(gy+15.5)+'" fill="#ffe9b0" font-size="12" font-weight="bold" text-anchor="middle">'+c.n+'</text>';
-g+='<text x="'+cx+'" y="'+(c.y>380?apex-6:gy+32)+'" fill="#ffe9b0" font-size="10.5" text-anchor="middle" style="paint-order:stroke" stroke="#000" stroke-width="3" stroke-opacity=".55">兵'+(c.troops|0)+' 將'+offs(c.id,c.o).length+(c.auto?' 委':'')+'</text>';
-if(c.o===me){const idleN=offs(c.id,me).filter(x=>!x.acted).length,freeN=O.filter(x=>x.o<0&&x.found&&x.c===c.id&&!x.dead).length,inN=O.filter(x=>x.mv&&x.mv.to===c.id).length;const parts=[];if(idleN)parts.push('未令'+idleN);if(freeN)parts.push('野'+freeN);if(inN)parts.push('將至'+inN);if(parts.length)g+='<text x="'+cx+'" y="'+(c.y>380?apex-19:gy+45)+'" fill="#ffd36b" font-size="10" font-weight="bold" text-anchor="middle" style="paint-order:stroke" stroke="#000" stroke-width="3" stroke-opacity=".6">'+parts.join(' ')+'</text>'}
+if(ash){for(let k=0;k<3;k++)g+='<circle class="smk" style="animation-delay:'+(k*.7)+'s" cx="'+(cx-4+k*4.5)+'" cy="'+(topY+dh*.22-k*2)+'" r="'+(3+k)+'" fill="#8a8074" opacity=".65"/>';
+g+='<circle cx="'+(cx-3)+'" cy="'+(iy+dh*.55)+'" r="1.5" fill="#ff9a3c"/><circle cx="'+(cx+4)+'" cy="'+(iy+dh*.48)+'" r="1.2" fill="#ff7733"/>'}
+else if(unrest){for(let k=0;k<2;k++)g+='<circle class="smk" style="animation-delay:'+(k*.9)+'s" cx="'+(cx-3+k*6)+'" cy="'+(topY+dh*.2-k*2)+'" r="'+(2.6+k)+'" fill="#cfd4d8" opacity=".45"/>'}
+const ryE=dh/2+7,cyE=iy+dh/2-2;
+if(c.order<30)g+='<ellipse cx="'+cx+'" cy="'+cyE+'" rx="'+(dw/2+8)+'" ry="'+ryE+'" fill="none" stroke="#ff3030" stroke-width="2.5" stroke-dasharray="4 3"/>';
+if(hi)g+='<ellipse cx="'+cx+'" cy="'+cyE+'" rx="'+(dw/2+11)+'" ry="'+(ryE+3)+'" fill="none" stroke="#ffd36b" stroke-width="3" stroke-dasharray="5 4"/>';
+if(flash[c.id])g+='<ellipse cx="'+cx+'" cy="'+cyE+'" rx="'+(dw/2+8)+'" ry="'+ryE+'" fill="#ff2020" class="hitov"/>';
+if(sel===c.id)g+='<ellipse cx="'+cx+'" cy="'+cyE+'" rx="'+(dw/2+8)+'" ry="'+ryE+'" fill="none" stroke="#ffd36b" stroke-width="2.5" class="selring"/>';
+g+='<circle cx="'+(ix-3)+'" cy="'+(iy+4)+'" r="7.6" fill="'+fc+'" stroke="rgba(0,0,0,.55)" stroke-width="1.1"/><text x="'+(ix-3)+'" y="'+(iy+7.4)+'" fill="#fff" font-size="8.6" font-weight="bold" text-anchor="middle" style="paint-order:stroke" stroke="rgba(0,0,0,.4)" stroke-width="2">'+F[c.o].n+'</text>';
+g+='<circle cx="'+(ix+dw+3)+'" cy="'+(iy+4)+'" r="7.6" fill="#000" opacity=".55"/><text x="'+(ix+dw+3)+'" y="'+(iy+7.4)+'" fill="#ffe9a0" font-size="9" text-anchor="middle">'+c.terr[0]+'</text>';
 return '<g class="c" data-t="'+t+'" onclick="clickCity('+c.id+')">'+g+'</g>'}
+function cityLabel(c){const cx=c.x,gy=c.y+15,fc=F[c.o].c,t=c.pro>=80?3:c.pro>=55?2:c.pro>=30?1:0,dw=64+t*11,dh=dw*CITYIMG[t][1]/CITYIMG[t][0],apex=c.y+15-dh+7-4;let g='';
+const pw=c.n.length*14+14;
+g+='<rect x="'+(cx-pw/2)+'" y="'+(gy+5)+'" width="'+pw+'" height="15" rx="4" fill="rgba(16,12,6,.88)" stroke="'+fc+'" stroke-width="1.2"/><text x="'+cx+'" y="'+(gy+16.5)+'" fill="#ffe9b0" font-size="12" font-weight="bold" text-anchor="middle">'+c.n+'</text>';
+g+='<text x="'+cx+'" y="'+(c.y>380?apex-8:gy+33)+'" fill="#ffe9b0" font-size="10.5" text-anchor="middle" style="paint-order:stroke" stroke="#000" stroke-width="3" stroke-opacity=".6">兵'+(c.troops|0)+' 將'+offs(c.id,c.o).length+(c.auto?' 委':'')+'</text>';
+if(c.o===me){const idleN=offs(c.id,me).filter(x=>!x.acted).length,freeN=O.filter(x=>x.o<0&&x.found&&x.c===c.id&&!x.dead).length,inN=O.filter(x=>x.mv&&x.mv.to===c.id).length;const parts=[];if(idleN)parts.push('未令'+idleN);if(freeN)parts.push('野'+freeN);if(inN)parts.push('將至'+inN);if(parts.length)g+='<text x="'+cx+'" y="'+(c.y>380?apex-21:gy+46)+'" fill="#ffd36b" font-size="10" font-weight="bold" text-anchor="middle" style="paint-order:stroke" stroke="#000" stroke-width="3" stroke-opacity=".65">'+parts.join(' ')+'</text>'}
+return '<g>'+g+'</g>'}
 
-function draw(){if(quiet||!C)return;const s=document.getElementById('map');s.style.background=SEAGRAD[SEASON[month-1]];let h='';
-const TERRC={'平原':'#9aa75e','山地':'#a8843f','水域':'#4f86ad','關隘':'#c09a4a'};
-C.forEach(c=>h+=`<circle cx="${c.x}" cy="${c.y}" r="47" fill="${TERRC[c.terr]}" opacity=".13"/>`);
-h+='<path d="M-8,84 C80,70 150,86 196,102 C260,124 330,84 508,96" fill="none" stroke="#3f6f8f" stroke-width="11" opacity=".30" stroke-linecap="round"/>';
-h+='<path d="M-8,318 C60,300 150,268 238,258 C300,250 318,300 332,338 C348,378 396,300 428,222 C440,192 470,168 508,158" fill="none" stroke="#3f6f8f" stroke-width="13" opacity=".36" stroke-linecap="round"/><path d="M-8,318 C60,300 150,268 238,258 C300,250 318,300 332,338 C348,378 396,300 428,222 C440,192 470,168 508,158" fill="none" stroke="#7fa8c0" stroke-width="3.5" opacity=".28" stroke-linecap="round"/>';
-C.filter(c=>c.terr==='山地').forEach(c=>{[[-40,-4,15],[-30,12,11],[-48,14,9],[-26,-14,8]].forEach(([dx,dy,sz])=>{h+='<polygon points="'+(c.x+dx)+','+(c.y+dy)+' '+(c.x+dx+sz)+','+(c.y+dy)+' '+(c.x+dx+sz/2)+','+(c.y+dy-sz*.8)+'" fill="#6b624f" stroke="#494233" stroke-width=".7" opacity=".9"/>'})});
-let sd=11;const srnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
-for(let k=0;k<42;k++){const x=8+srnd()*484,y=14+srnd()*414;if(x<112&&y<68)continue;if(C.some(c=>Math.abs(c.x-x)<48&&Math.abs(c.y-y)<42))continue;
-if(srnd()<.22)h+='<circle cx="'+x+'" cy="'+y+'" r="2.4" fill="#8b8578" opacity=".7"/>';else h+='<polygon points="'+(x-4)+','+y+' '+(x+4)+','+y+' '+x+','+(y-8)+'" fill="#46603a" opacity=".8"/><polygon points="'+(x-3)+','+(y-5)+' '+(x+3)+','+(y-5)+' '+x+','+(y-11)+'" fill="#46603a" opacity=".8"/>'}
-E.forEach(([a,b])=>h+=`<line x1="${C[a].x}" y1="${C[a].y}" x2="${C[b].x}" y2="${C[b].y}" stroke="#000" stroke-width="6" opacity=".22" stroke-linecap="round"/><line x1="${C[a].x}" y1="${C[a].y}" x2="${C[b].x}" y2="${C[b].y}" stroke="#c9b078" stroke-width="2.5" opacity=".85" stroke-linecap="round"/>`);
+
+function draw(){if(quiet||!C)return;const s=document.getElementById('map');s.style.background='#33402c';let h='';
+h+='<image href="img/map_bg.jpg" x="0" y="0" width="500" height="450" preserveAspectRatio="none"/>';
+h+='<rect x="0" y="0" width="500" height="450" fill="#0a1420" opacity=".14"/>';
+const seasonTint={'春':'','夏':'','秋':'<rect x="0" y="0" width="500" height="450" fill="#d98a2b" opacity=".07"/>','冬':'<rect x="0" y="0" width="500" height="450" fill="#cfe4ff" opacity=".10"/>'};
+h+=seasonTint[SEASON[month-1]]||'';
+const cells=C.map((c2,i2)=>voroCell(i2));
+cells.forEach((poly,i2)=>{if(poly.length>2)h+='<polygon points="'+poly.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')+'" fill="'+F[C[i2].o].c+'" opacity=".24"/>'});
+let bords='',seenB={};
+cells.forEach((poly,i2)=>{const a=C[i2];for(let k=0;k<poly.length;k++){const p=poly[k],q=poly[(k+1)%poly.length],mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2,d1=Math.hypot(mx-a.x,my-a.y);let j2=-1,d2=1e9;C.forEach((c3,j3)=>{if(j3!==i2){const d=Math.hypot(mx-c3.x,my-c3.y);if(d<d2){d2=d;j2=j3}}});
+if(j2>=0&&Math.abs(d2-d1)<3&&C[j2].o!==a.o){const key=[p,q].map(pt=>Math.round(pt[0])+','+Math.round(pt[1])).sort().join('|');if(!seenB[key]){seenB[key]=1;bords+='<line x1="'+p[0].toFixed(1)+'" y1="'+p[1].toFixed(1)+'" x2="'+q[0].toFixed(1)+'" y2="'+q[1].toFixed(1)+'"/>'}}}});
+if(bords)h+='<g stroke="#1a1206" stroke-width="4" opacity=".38" stroke-linecap="round">'+bords+'</g><g stroke="#f5d98a" stroke-width="1.9" opacity=".9" stroke-linecap="round">'+bords+'</g>';
+E.forEach(([a,b])=>h+=`<line x1="${C[a].x}" y1="${C[a].y}" x2="${C[b].x}" y2="${C[b].y}" stroke="#000" stroke-width="5.4" opacity=".30" stroke-linecap="round"/><line x1="${C[a].x}" y1="${C[a].y}" x2="${C[b].x}" y2="${C[b].y}" stroke="#e8d194" stroke-width="2.2" opacity=".8" stroke-linecap="round"/>`);
 arrows.forEach(a=>h+=`<line class="arw" x1="${C[a.a].x}" y1="${C[a.a].y}" x2="${C[a.b].x}" y2="${C[a.b].y}" stroke="${a.c}" stroke-width="6" stroke-dasharray="8 6"/>`);
 const hi=pend?(pend.t==='go'||pend.t==='move'?C.filter(c=>c.o===me&&c.id!==pend.c).map(c=>c.id):C[pend.c].adj):[];
 C.forEach(c=>h+=cityArt(c,hi.includes(c.id)));
 h+=`<rect x="4" y="4" width="98" height="56" rx="7" fill="#000" opacity=".42"/>`;
 F.forEach((f,i)=>h+=`<rect x="10" y="${11+i*16}" width="10" height="10" rx="2" fill="${f.c}"/><text x="26" y="${20+i*16}" fill="#fff" font-size="11" style="paint-order:stroke" stroke="#000" stroke-width="2" stroke-opacity=".5">${f.n}　${C.filter(c=>c.o===i).length}城${i===me?'（你）':''}</text>`);
-h+=`<text x="492" y="440" fill="#f88" font-size="10" text-anchor="end">城貌隨繁榮　煙＝民心不穩／戰火　紅圈＝民心過低　委＝委任　未令＝可下令　野＝在野人才</text>`;
+h+=`<rect x="52" y="428" width="440" height="16" rx="4" fill="#000" opacity=".38"/><text x="492" y="440" fill="#f88" font-size="10" text-anchor="end">城貌隨繁榮　煙＝民心不穩／戰火　紅圈＝民心過低　委＝委任　未令＝可下令　野＝在野人才</text>`;
+C.forEach(c=>h+=cityLabel(c));
 if(weather==='雨'&&wind===0){for(let i=0;i<16;i++){const x=(i*67+turn*13)%500,y=(i*41+20)%430;h+=`<line class="rain" style="animation-delay:${(i%8)*.18}s" x1="${x}" y1="${y}" x2="${x-6}" y2="${y+16}" stroke="#bcd8ff" stroke-width="1.6" opacity=".5"/>`}}
 if(SEASON[month-1]==='冬'){for(let i=0;i<18;i++){const x=(i*53+turn*7)%500,y=(i*29+10)%430;h+=`<circle class="snow" style="animation-delay:${(i%9)*.35}s" cx="${x}" cy="${y}" r="2.2" fill="#fff" opacity=".8"/>`}}
 s.innerHTML=h;document.getElementById('date').textContent=`${year}年${month}月（${SEASON[month-1]}）　天氣：${wind>0?'東風':weather}　外交次數：${dipLeft}`+(quest?`　📜 詔令：${quest.txt}（剩 ${Math.max(0,quest.dl-turn)} 月，賞 ${quest.reward} 金）`:'');
@@ -468,7 +446,7 @@ if(!canBreak)log(`與${F[b].n}為${s===1?'停戰':'同盟'}關係，無法對其
 function fire(o,to){const di=Math.max(0,...offs(to.id,to.o).map(x=>x.int));const wx=wind>0?'風':weather;
 const p=.3+(o.int-di)/150+(wx==='風'?.3:0)-(wx==='雨'?.4:0)+(o.tr==='火攻'?.15:0);
 if(R()<p){const loss=Math.floor(to.troops*(.15+R()*.15+(wx==='風'?.1:0)));to.troops-=loss;to.food*=.8;return `火計成功！${to.n}損兵 ${loss}，糧草被焚。`}return `火計被識破${wx==='雨'?'（雨天不利）':''}。`}
-function launch(o,from,to,n,unit,pre=0,party=null){if(pre===1)from.gold-=CFG.cost.fire;if(pre===2)from.gold-=CFG.cost.ambush;
+function launch(o,from,to,n,unit,pre=0,party=null){n=Math.min(n,Math.max(0,Math.floor(from.troops)-100));if(n<=0)return;if(pre===1)from.gold-=CFG.cost.fire;if(pre===2)from.gold-=CFG.cost.ambush;
 from.food-=n/3;from.troops-=n;const P=party||[o];P.forEach(x=>x.acted=true);fl([from.id,to.id],from.id,to.id,F[o.o].c);to.ash=turn;battle(o,from,to,n,unit,pre,P)}
 function kill(x){const i=O.indexOf(x),f0=x.o,wasLord=lord[f0]===i;dropItem(x);
 if(DEATH[x.n]){log(`💬 ${x.n}：「${DEATH[x.n]}」`,true);chronicle(`${x.n}陣亡，遺言：『${DEATH[x.n]}』`)}else if(wasLord&&f0>=0)chronicle(`${F[f0].n}君主${x.n}陣亡。`);
