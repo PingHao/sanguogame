@@ -549,6 +549,7 @@ showModal(`<h3>📖 ${o.n} 傳授</h3><div>學生獲得歷練${o.tr?'，並有�
 else if(t==='rd'){openRD(i);return}
 else if(CMD[t]){pend={c:c.id,i,t}}
 draw();show()}
+const ecoPower=f=>C?C.filter(c=>c.o===f).reduce((s,c)=>s+c.gold+c.food/2+c.com*30,0):0;
 const embargoers=f=>FALL.filter(a=>a!==f&&EMB[a+'>'+f]);
 const embargoed=f=>embargoers(f).length>0;
 function ecoStrike(t,o,from,to){const di=Math.max(0,...offs(to.id,to.o).map(x=>x.int)),p=.5+(o.int-di)/150+(o.tr==='神算'?.1:0)+(o.tr==='鬼才'?.12:0);
@@ -557,8 +558,9 @@ if(t==='coin'){if(R()>=p)return{ok:0,msg:'偽幣之計失敗。'};to.ecoC=3;to.o
 if(t==='block'){if(R()>=p)return{ok:0,msg:'斷商之計失敗。'};to.ecoB=2;to.order=Math.max(0,to.order-4);return{ok:1,msg:`⛓ ${o.n}截斷商路——${to.n}兩個月內無金收入。`}}return{ok:0,msg:''}}
 function aiEco(f){if(!alive(f))return;C.filter(c=>c.o===f).forEach(c=>{if(c.gold<700)return;const o=offs(c.id,f).filter(x=>!x.acted&&!isLord(x)).sort((a,b)=>b.int-a.int)[0];if(!o)return;const tg=c.adj.map(k=>C[k]).filter(t=>t.o!==undefined&&t.o!==f&&atWar(f,t.o));if(!tg.length)return;const to=tg.sort((a,b)=>(b.gold+b.food)-(a.gold+a.food))[0];let t=null;
 if(to.food>700)t='grain';else if(!(to.ecoC>0))t='coin';else if(!(to.ecoB>0))t='block';if(!t||R()<.6)return;const cost=CFG.cost[t];if(c.gold<cost+400)return;c.gold-=cost;o.acted=true;const r=ecoStrike(t,o,c,to);if(r.ok){if(to.o===me)log('⚠ '+r.msg,true,true);else flog(f,r.msg,false)}})}
-function ecoEmbargoTick(){Object.keys(EMB).forEach(k=>{const[a,b]=k.split('>').map(Number);if(!alive(a)||!alive(b)){delete EMB[k];return}favAdd(a,b,-4);
+function ecoEmbargoTick(){aiEmbargo();Object.keys(EMB).forEach(k=>{const[a,b]=k.split('>').map(Number);if(!alive(a)||!alive(b)){delete EMB[k];return}if(ecoPower(a)<ecoPower(b)*1.2){delete EMB[k];log(`⛓ ${F[a].n}的經濟優勢不再，對${F[b].n}的禁運自行瓦解。`,a===me||b===me,b===me);return}favAdd(a,b,-4);
 if(CTRL[b]==='ai'&&!autopilot){const bg=C.filter(c=>c.o===b).reduce((s,c)=>s+c.gold,0);if(bg>1600&&R()<.18){const c=C.filter(c=>c.o===b).sort((x,y)=>y.gold-x.gold)[0];if(c&&c.gold>=CFG.cost.gift*2){c.gold-=CFG.cost.gift*2;delete EMB[k];favAdd(a,b,12);log(`🕊 ${F[b].n}遣使送禮求和，${F[a].n}解除禁運。`,a===me||b===me,b===me)}}}})}
+function aiEmbargo(){FALL.forEach(a=>{if(CTRL[a]!=='ai'||autopilot||!alive(a))return;FALL.forEach(b=>{if(b===a||!alive(b)||EMB[a+'>'+b]||dip(a,b).s===2)return;if(ecoPower(a)>=ecoPower(b)*1.5&&R()<.22){EMB[a+'>'+b]=1;favAdd(a,b,-15);if(dip(a,b).s===1)setDip(a,b,0,0);log(`⛓ ${F[a].n}仗著經濟優勢，對${F[b].n}宣佈禁運！`,b===me,b===me)}})})}
 function doTarget(p,ti){const o=O[p.i],from=C[p.c],to=C[ti],t=p.t;if(o.acted||o.dead||o.c!==from.id)return;
 if((t==='go'||t==='move')&&AR.some(x=>x.sg&&x.to===from.id&&x.f!==me&&!x.dead)){log('本城正被圍困，無法出城——可用城池面板的「出擊破圍」。');return}
 if(t==='go'){if(to.o!==me){log('只能移動到我方城池。');return}if(ti===from.id){log('已經在此城。');return}const dist=pathLen(from.id,ti,me);o.c=ti;o.mv={from:from.id,to:ti,left:dist};done(o,`${o.n}啟程前往${to.n}（路程 ${dist} 個月，移動中）。`);sel=ti;return}
@@ -736,7 +738,7 @@ function delegAll(){if(!C||me<0)return;const mine=C.filter(c=>c.o===me),on=!mine
 function autoNow(i){const c=C[i];let k=0;offs(i,me).filter(x=>!x.acted).forEach(x=>{const m=domestic(c,x,me,true);if(m){k++;log(`🗂 ${c.n}：${x.n}${m}。`)}});if(!k)log('沒有可處理的內政。');draw();show()}
 function dipPanel(){if(!C||me<0)return;let h=`<h3>外交</h3>本月剩餘外交次數：${dipLeft}（贈禮 ${CFG.cost.gift} 金，同盟需好感 ≥ 40）<br>`;
 FALL.filter(g=>g!==me&&alive(g)).forEach(g=>{const d=dip(me,g);
-h+=`<div class="off"><b style="color:${F[g].c}">${F[g].n}</b>　${dipText(g)}　國力 ${power(g)|0}（我 ${power(me)|0}）<br><button onclick="dipAct(${g},'gift')">贈禮</button><button onclick="dipAct(${g},'truce')" ${d.s!==0?'disabled':''}>提議停戰</button><button onclick="dipAct(${g},'ally')" ${d.s===2?'disabled':''}>提議同盟</button><button onclick="dipAct(${g},'break')" ${d.s===0?'disabled':''}>破棄條約</button>${EMB[me+'>'+g]?`<button onclick="dipAct(${g},'lift')">解除禁運</button>`:d.s!==2?`<button onclick="dipAct(${g},'embargo')">禁運</button>`:''}${EMB[g+'>'+me]?`<button onclick="dipAct(${g},'appease')">送禮求和（解禁運）</button>`:''}</div>`});
+h+=`<div class="off"><b style="color:${F[g].c}">${F[g].n}</b>　${dipText(g)}　國力 ${power(g)|0}（我 ${power(me)|0}）　經濟 ${Math.round(ecoPower(g))}（我 ${Math.round(ecoPower(me))}）<br><button onclick="dipAct(${g},'gift')">贈禮</button><button onclick="dipAct(${g},'truce')" ${d.s!==0?'disabled':''}>提議停戰</button><button onclick="dipAct(${g},'ally')" ${d.s===2?'disabled':''}>提議同盟</button><button onclick="dipAct(${g},'break')" ${d.s===0?'disabled':''}>破棄條約</button>${EMB[me+'>'+g]?`<button onclick="dipAct(${g},'lift')">解除禁運</button>`:d.s!==2?(ecoPower(me)>=ecoPower(g)*1.5?`<button onclick="dipAct(${g},'embargo')">禁運</button>`:`<button disabled>禁運（經濟總量需達對方 1.5 倍）</button>`):''}${EMB[g+'>'+me]?`<button onclick="dipAct(${g},'appease')">送禮求和（解禁運）</button>`:''}</div>`});
 showModal(h+'<button onclick="closeModal()">關閉</button>')}
 function dipAct(g,k){const d=dip(me,g);
 if(k==='break'){if(!confirm('破棄條約會大幅降低好感，確定？'))return;setDip(me,g,0,0);favAdd(me,g,-30);log(`你破棄了與${F[g].n}的條約。`)}
@@ -746,7 +748,7 @@ if(k==='gift'){const c=C.filter(c=>c.o===me).sort((a,b)=>b.gold-a.gold)[0];if(!c
 if(k==='truce'){dipLeft--;if(R()<.2+d.fav/150+(power(g)<power(me)?.15:-.05)){setDip(me,g,1,CFG.truceMonths);favAdd(me,g,5);log(`🕊 ${F[g].n}同意停戰 ${CFG.truceMonths} 個月。`)}else{favAdd(me,g,-2);log(`${F[g].n}拒絕了停戰。`)}}
 if(k==='ally'){if(d.fav<40){alert('好感不足 40，對方不考慮同盟。');return}dipLeft--;const common=[0,1,2].some(h=>h!==me&&h!==g&&alive(h)&&atWar(me,h)&&atWar(g,h));
 if(R()<.1+d.fav/140+(common?.2:0)){setDip(me,g,2,0);favAdd(me,g,8);log(`🤝 與${F[g].n}締結同盟！`)}else{favAdd(me,g,-3);log(`${F[g].n}拒絕了同盟。`)}}}
-if(k==='embargo'){if(EMB[me+'>'+g])log('已在禁運中。');else if(d.s===2)log('同盟不可禁運，請先破棄同盟。');else{EMB[me+'>'+g]=1;if(d.s===1)setDip(me,g,0,0);favAdd(me,g,-15);dipLeft--;log(`⛓ 你對${F[g].n}宣佈禁運——其所有城池商業收入減四成，好感每月下降。`)}}
+if(k==='embargo'){if(EMB[me+'>'+g])log('已在禁運中。');else if(d.s===2)log('同盟不可禁運，請先破棄同盟。');else if(ecoPower(me)<ecoPower(g)*1.5)log('經濟總量不足：禁運要傷人，自己的經濟總量（'+Math.round(ecoPower(me))+'）至少得是對方（'+Math.round(ecoPower(g))+'）的 1.5 倍——貿易不夠發達，禁了也白禁。');else{EMB[me+'>'+g]=1;if(d.s===1)setDip(me,g,0,0);favAdd(me,g,-15);dipLeft--;log(`⛓ 你對${F[g].n}宣佈禁運——其所有城池商業收入減四成，好感每月下降。`)}}
 if(k==='appease'){if(!EMB[g+'>'+me])log('對方並未禁運你。');else{const c=C.filter(c=>c.o===me).sort((a,b)=>b.gold-a.gold)[0];if(!c||c.gold<CFG.cost.gift*2){alert('金不足（需 '+(CFG.cost.gift*2)+'）。');return}c.gold-=CFG.cost.gift*2;delete EMB[g+'>'+me];favAdd(me,g,12);dipLeft--;log(`🕊 你遣使送禮，${F[g].n}解除了禁運。`)}}
 draw();dipPanel()}
 function propose(f,g,kind){const key=f+'>'+g+kind;if(turn-(propAt[key]===undefined?-99:propAt[key])<6)return;propAt[key]=turn;
@@ -1123,7 +1125,7 @@ function sgsState(f){if(!C)return{started:false};const pf=f===undefined?me:f,cam
 const campOf=id=>camps.find(a=>a.to===id);
 return{started:true,version:'18',year,month,season:SEASON[month-1],weather,wind,turn,over,winner:over?(FALL.find(alive)!==undefined?FALL.find(alive):null):null,
 you:pf,control:{...CTRL},dipLeft:DIPB[pf],
-factions:FALL.filter(alive).map(g=>({f:g,n:F[g].n,cities:C.filter(c=>c.o===g).length,troops:C.filter(c=>c.o===g).reduce((s,c)=>s+Math.floor(c.troops),0),gold:C.filter(c=>c.o===g).reduce((s,c)=>s+Math.floor(c.gold),0),food:C.filter(c=>c.o===g).reduce((s,c)=>s+Math.floor(c.food),0),scholars:SCH[g],tech:TECH[g].slice(),modern:MODTECH.filter(m=>hasMod(g,m.k)).map(m=>m.k),lord:O[lord[g]]?O[lord[g]].n:null,control:CTRL[g]})),
+factions:FALL.filter(alive).map(g=>({f:g,n:F[g].n,cities:C.filter(c=>c.o===g).length,troops:C.filter(c=>c.o===g).reduce((s,c)=>s+Math.floor(c.troops),0),gold:C.filter(c=>c.o===g).reduce((s,c)=>s+Math.floor(c.gold),0),food:C.filter(c=>c.o===g).reduce((s,c)=>s+Math.floor(c.food),0),eco:Math.round(ecoPower(g)),scholars:SCH[g],tech:TECH[g].slice(),modern:MODTECH.filter(m=>hasMod(g,m.k)).map(m=>m.k),lord:O[lord[g]]?O[lord[g]].n:null,control:CTRL[g]})),
 cities:C.map(c=>({id:c.id,n:c.n,o:c.o,ownerName:F[c.o].n,troops:Math.floor(c.troops),gold:Math.floor(c.gold),food:Math.floor(c.food),farm:c.farm,com:c.com,order:c.order,mor:c.mor,unit:c.unit,terr:c.terr,auto:!!c.auto,adj:c.adj.slice(),besiegedBy:campOf(c.id)?campOf(c.id).f:null,campTroops:campOf(c.id)?Math.floor(campOf(c.id).n):0,officers:offs(c.id,c.o).map(x=>x.n)})),
 officers:O.map(sgsOfficer),
 armies:AR.filter(a=>!a.dead).map(a=>({from:a.from,to:a.to,fromName:C[a.from].n,toName:C[a.to].n,left:a.left,n:Math.floor(a.n),f:a.f,siege:!!a.sg,form:a.form})),
@@ -1226,7 +1228,7 @@ demo:{start:()=>startDemo(),stop:()=>endDemo()}};
 // ===== 文字橋（Agent 純文字接入：頁面輪詢橋接器取令執行）=====
 function sgsText(f){const s=sgsState(f);if(!s.started)return '（尚未開局）';const FN=n=>F[n].n;
 let h=`${s.year}年${s.month}月 ${s.season} ${s.weather}${s.wind>0?' 東風':''}｜視角：${FN(s.you)}（${s.control[s.you]}）｜本月外交次數 ${s.dipLeft}${s.over?'｜天下已定，勝者 '+(s.winner===null?'無':FN(s.winner)):''}\n`;
-h+='勢力：'+s.factions.map(g=>`${g.n} ${g.cities}城 兵${g.troops} 金${g.gold} 糧${g.food} 學者${g.scholars} 基礎研發[${g.tech.join('/')}]${g.modern.length?' 近代['+g.modern.join(',')+']':''} (${g.control})`).join('｜')+'\n';
+h+='勢力：'+s.factions.map(g=>`${g.n} ${g.cities}城 兵${g.troops} 金${g.gold} 糧${g.food} 經濟${g.eco} 學者${g.scholars} 基礎研發[${g.tech.join('/')}]${g.modern.length?' 近代['+g.modern.join(',')+']':''} (${g.control})`).join('｜')+'\n';
 h+='【城池】\n'+s.cities.map(c=>`${c.n}(id${c.id}) ${c.ownerName} 兵${c.troops} 金${c.gold} 糧${c.food} 農${c.farm} 商${c.com} 安${c.order} 氣${c.mor} ${['步','騎','弓','火'][c.unit]}${c.besiegedBy!==null?' 被'+FN(c.besiegedBy)+'圍城'+c.campTroops+'兵':''} 鄰[${c.adj.map(k=>s.cities[k].n).join(',')}] 將[${c.officers.join(',')||'無'}]`).join('\n')+'\n';
 const mine=s.officers.filter(x=>x.f===s.you);
 if(mine.length)h+='【你的武將】\n'+mine.map(x=>`${x.n}(id${x.i}) 於${s.cities[x.c]?s.cities[x.c].n:'-'} 武${x.war} 智${x.int} 政${x.pol} 忠${x.loy}${x.tr?' 特技:'+x.tr:''} ${x.status}${x.item?' 寶物:'+x.item:''}`).join('\n')+'\n';

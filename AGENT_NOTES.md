@@ -270,3 +270,9 @@
 - AI：aiEco(f) 挂在 aiTurn 开头——富裕（城金≥700 且留 400 底）交战邻城时，高智武将按「敌糧多→購糧、无偽幣→偽幣、否则斷商」出手（40% 触发）；打到玩家城时战报红色警告。
 - 呈现：受害城地图标签带红字 幣/斷（tspan）；城池面板顶部 .ecowarn 警示条（伪币/断商剩余月数、禁运来源）；图例已补 幣/斷 说明；参数设定可调三招成本；SGS actions/help 与 AGENT_API.md 同步（dip kinds +embargo/lift/appease，计略 +grain/coin/block）。
 - 测试：新增 test23（18 项：抽糧量/运回/饿兵、ecoC/ecoB 置位与重复拒绝、巡察清除、收获月收入 400→198（伪币含民心-1）→0（断商）→240（禁运）、月数递减、禁运存档往返、aiEco 冒烟）。全套 + harness ALL PASS（harness 的 winRates 是 50 局统计断言，偶发 FAILURES 属既有波动，连跑三次皆过）。
+
+## v21.1（2026-11-28）— 禁运门槛（Ping：发动方经济须远超对方、贸易更发达才可以）
+- 新增 ecoPower(f) = Σ（城金 + 城糧/2 + 商業×30），即「经济总量」。dipAct embargo 加门槛：ecoPower(发动方) < 对方×1.5 时拒绝（不耗外交次数，日志写明双方数值）。外交面板每行显示「經濟 X（我 Y）」，不达标时禁运按钮置灰并注明需 1.5 倍。
+- 维持条件：ecoEmbargoTick 每月检查，优势跌破 1.2 倍禁运自动瓦解（迟滞带 1.5 启/1.2 止，防反复横跳）。
+- AI 主动禁运：aiEmbargo()（ecoEmbargoTick 开头）——AI 势力对非同盟对手、经济 ≥1.5 倍时 22%/月宣佈禁運（停战中即破约、好感-15）；打到玩家时日志警告。SGS state/text 的 factions 新增 eco 字段供 Agent 判断门槛。
+- test23 扩至 21 项（门槛拒绝且不扣次数、达标后成功、优势丧失自动瓦解）；全套 + harness ALL PASS。
