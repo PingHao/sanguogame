@@ -183,6 +183,12 @@ body.f-lg #flash{font-size:28px} body.f-xl #flash{font-size:32px}
 
 /* ===== v21 經濟戰：城池面板警示 ===== */
 .ecowarn{color:#ffb59a;background:rgba(120,40,20,.35);border:1px solid rgba(255,120,80,.4);border-radius:8px;padding:4px 9px;margin-bottom:6px;font-size:13.5px}
+
+/* ===== v21.2 自查：頂欄不再被左右面板壓住 ===== */
+#top{left:472px;transform:none;margin-left:0;max-width:calc(100vw - 716px);overflow:hidden}
+#top span{min-width:0}
+#quest{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:900px){#top{left:50%;transform:translateX(-50%);max-width:94vw}}
 </style></head><body>
 <div id="left"><div id="top"><span id="date"></span><span id="hint" class="hint"></span><button onclick="endTurn()">結束回合 ▶</button><button id="sysTg" onclick="sysToggle()" style="background:linear-gradient(180deg,#5a4a28,#403418);color:var(--gold);font-size:12.5px;padding:6px 11px">⚙ 選單 ▲</button></div>
 <div id="sys"><button onclick="saveGame()">💾 存檔</button><button onclick="loadGame()">📂 讀檔</button><button onclick="loadAuto()">⏪ 自動存檔</button><button id="tg" onclick="toggleAuto()"></button><button onclick="if(!C||over||confirm('回到主選單？未存檔的進度將遺失。'))toMenu()">🏠 主選單</button><button onclick="undoTurn()">↩ 復原本回合</button><button onclick="dipPanel()">🕊 外交</button><button onclick="delegAll()">🗂 全部委任開/關</button><button onclick="autoplay()">🤖 託管</button><button onclick="createOfficer()">✨ 自創武將</button><button onclick="toggleFilter()">📜 戰報篩選</button><button onclick="openChron()">📖 史冊</button><button id="fnt" onclick="cycleFont()">🔤 字體：中</button><button id="sn" onclick="toggleSnd()"></button><button onclick="simulate(20,240)">🧪 模擬測試</button><button onclick="openCheck()">🔍 自檢</button><button onclick="openHelp()">📖 說明</button><button onclick="exportGame()">匯出</button><button onclick="document.getElementById('imp').click()">匯入</button><input type="file" id="imp" accept=".json" style="display:none" onchange="importGame(this)"><button class="ed" onclick="openOfficers()">🛠 武將編輯</button><button class="ed" onclick="openState()">🗺 存檔編輯</button><button class="ed" onclick="openParams()">⚙ 參數設定</button><span id="auto"></span></div>
@@ -257,10 +263,10 @@ const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:
 const ask=(fn,d)=>quiet||DEMO?d:fn();
 const clamp=(v,lo,hi,d)=>isNaN(v)?d:Math.min(hi,Math.max(lo,v));
 function log(t,rel=true,warn=false){if(quiet)return;const l=document.getElementById('log'),h=`<div class="ln${rel?' r':''}${warn?' warn':''}">${t}</div>`;
-lastLog=t;if(l.insertAdjacentHTML)l.insertAdjacentHTML('beforeend',h);else l.innerHTML+=h;
+lastLog=t;logSeq++;if(l.insertAdjacentHTML)l.insertAdjacentHTML('beforeend',h);else l.innerHTML+=h;
 if(l.childNodes&&l.childNodes.length>500)while(l.childNodes.length>400)l.removeChild(l.firstChild);l.scrollTop=l.scrollHeight}
 function flog(f,t,rel,warn){log(`<b style="color:${F[f].c}">【${F[f].n}】</b>${t}`,rel||f===me,warn)}
-let AC=null,lastLog=null;
+let AC=null,lastLog=null,logSeq=0;
 function sfx(k){if(quiet||!sndOn)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
 const seq={click:[[520,.05]],ok:[[660,.08],[880,.1]],bad:[[200,.15]],battle:[[110,.12],[90,.12],[140,.15]],win:[[523,.12],[659,.12],[784,.12],[1047,.25]]}[k]||[];let t=AC.currentTime;
 seq.forEach(([f,d])=>{const o=AC.createOscillator(),g=AC.createGain();o.type=k==='battle'?'sawtooth':'triangle';o.frequency.value=f;g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d);t+=d})}catch(e){}}
@@ -478,7 +484,7 @@ s.innerHTML=h;document.getElementById('date').textContent=`${year}年${month}月
 document.getElementById('hint').textContent=pend?((pend.t==='go'||pend.t==='move')?'請點選任一我方城池（':'請點選相鄰城池（')+CMD[pend.t]+'）':''}
 
 function clickCity(i){if(!C)return;
-if(pend){const p=pend;pend=null;const far=p.t==='go'||p.t==='move';if(!far&&!C[p.c].adj.includes(i)){log('目標必須是相鄰城池。');draw();return}doTarget(p,i);draw();show();return}
+if(pend){const p=pend;pend=null;const far=p.t==='go'||p.t==='move';if(!far&&!C[p.c].adj.includes(i)){const bq=logSeq;log('目標必須是相鄰城池。');flashAfter(bq,p);draw();return}const bq=logSeq;doTarget(p,i);flashAfter(bq,p);draw();show();return}
 sel=i;panelOpen=true;sfx('click');draw();show()}
 const dipText=g=>{const d=dip(me,g);return ['交戰中','停戰中（剩 '+d.t+' 月）','同盟中'][d.s]+`，好感 ${d.fav|0}`};
 const freeInfo=x=>`${x.n}（武${x.war} 智${x.int} 政${x.pol}${x.tr?' '+x.tr:''}）`;
@@ -515,8 +521,8 @@ h+=officerCard(O[selOff],c)}
 el.innerHTML=h}
 function pay(c,g){if(c.gold<g){log('金不足，需要 '+g+'。');return false}c.gold-=g;return true}
 function done(o,m){o.acted=true;gainXP(o,6);log(m);sfx('ok');autoSave()}
-function cmd(i,t){const bl=lastLog,bp=pend;cmdDo(i,t);if(SGS_SWAP||quiet)return;
-if(lastLog&&lastLog!==bl)flashSay(lastLog);else if(pend&&pend!==bp)flashSay('🎯 請點選目標城池')}
+function cmd(i,t){const bq=logSeq,bp=pend;cmdDo(i,t);flashAfter(bq,bp)}
+function flashAfter(bq,bp){if(SGS_SWAP||quiet)return;if(logSeq!==bq&&lastLog)flashSay(lastLog);else if(pend&&pend!==bp)flashSay('🎯 請點選目標城池')}
 function flashSay(h){const el=document.getElementById('flash');if(!el)return;el.innerHTML=h;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2300)}
 function cmdDo(i,t){const o=O[i],c=C[o.c];if(over||!o||o.dead||o.o!==me||o.mv||o.army)return;
 if(t==='reward'){if(isLord(o)){log('君主不需要賞賜。');return}if(!pay(c,CFG.cost.reward))return;o.loy=Math.min(100,o.loy+15);log(`🎁 賞賜${o.n}，忠誠上升。`);sfx('ok');draw();show();return}
@@ -1124,7 +1130,7 @@ return{i:O.indexOf(x),n:x.n,f:x.o,c:x.c,war:x.war,int:x.int,pol:x.pol,loy:x.loy,
 function sgsState(f){if(!C)return{started:false};const pf=f===undefined?me:f,camps=AR.filter(a=>a.sg&&!a.dead);
 const campOf=id=>camps.find(a=>a.to===id);
 return{started:true,version:'18',year,month,season:SEASON[month-1],weather,wind,turn,over,winner:over?(FALL.find(alive)!==undefined?FALL.find(alive):null):null,
-you:pf,control:{...CTRL},dipLeft:DIPB[pf],
+you:pf,control:{...CTRL},dipLeft:DIPB[pf],embargoes:Object.keys(EMB),
 factions:FALL.filter(alive).map(g=>({f:g,n:F[g].n,cities:C.filter(c=>c.o===g).length,troops:C.filter(c=>c.o===g).reduce((s,c)=>s+Math.floor(c.troops),0),gold:C.filter(c=>c.o===g).reduce((s,c)=>s+Math.floor(c.gold),0),food:C.filter(c=>c.o===g).reduce((s,c)=>s+Math.floor(c.food),0),eco:Math.round(ecoPower(g)),scholars:SCH[g],tech:TECH[g].slice(),modern:MODTECH.filter(m=>hasMod(g,m.k)).map(m=>m.k),lord:O[lord[g]]?O[lord[g]].n:null,control:CTRL[g]})),
 cities:C.map(c=>({id:c.id,n:c.n,o:c.o,ownerName:F[c.o].n,troops:Math.floor(c.troops),gold:Math.floor(c.gold),food:Math.floor(c.food),farm:c.farm,com:c.com,order:c.order,mor:c.mor,unit:c.unit,terr:c.terr,auto:!!c.auto,adj:c.adj.slice(),besiegedBy:campOf(c.id)?campOf(c.id).f:null,campTroops:campOf(c.id)?Math.floor(campOf(c.id).n):0,officers:offs(c.id,c.o).map(x=>x.n)})),
 officers:O.map(sgsOfficer),
@@ -1227,7 +1233,7 @@ demo:{start:()=>startDemo(),stop:()=>endDemo()}};
 
 // ===== 文字橋（Agent 純文字接入：頁面輪詢橋接器取令執行）=====
 function sgsText(f){const s=sgsState(f);if(!s.started)return '（尚未開局）';const FN=n=>F[n].n;
-let h=`${s.year}年${s.month}月 ${s.season} ${s.weather}${s.wind>0?' 東風':''}｜視角：${FN(s.you)}（${s.control[s.you]}）｜本月外交次數 ${s.dipLeft}${s.over?'｜天下已定，勝者 '+(s.winner===null?'無':FN(s.winner)):''}\n`;
+let h=`${s.year}年${s.month}月 ${s.season} ${s.weather}${s.wind>0?' 東風':''}｜視角：${FN(s.you)}（${s.control[s.you]}）｜本月外交次數 ${s.dipLeft}${s.embargoes&&s.embargoes.length?'｜禁運中：'+s.embargoes.join('、'):''}${s.over?'｜天下已定，勝者 '+(s.winner===null?'無':FN(s.winner)):''}\n`;
 h+='勢力：'+s.factions.map(g=>`${g.n} ${g.cities}城 兵${g.troops} 金${g.gold} 糧${g.food} 經濟${g.eco} 學者${g.scholars} 基礎研發[${g.tech.join('/')}]${g.modern.length?' 近代['+g.modern.join(',')+']':''} (${g.control})`).join('｜')+'\n';
 h+='【城池】\n'+s.cities.map(c=>`${c.n}(id${c.id}) ${c.ownerName} 兵${c.troops} 金${c.gold} 糧${c.food} 農${c.farm} 商${c.com} 安${c.order} 氣${c.mor} ${['步','騎','弓','火'][c.unit]}${c.besiegedBy!==null?' 被'+FN(c.besiegedBy)+'圍城'+c.campTroops+'兵':''} 鄰[${c.adj.map(k=>s.cities[k].n).join(',')}] 將[${c.officers.join(',')||'無'}]`).join('\n')+'\n';
 const mine=s.officers.filter(x=>x.f===s.you);
