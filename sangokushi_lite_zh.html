@@ -189,9 +189,17 @@ body.f-lg #flash{font-size:28px} body.f-xl #flash{font-size:32px}
 #top span{min-width:0}
 #quest{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:900px){#top{left:50%;transform:translateX(-50%);max-width:94vw}}
+
+/* ===== v23 史傳文學：宣紙典籍卡 ===== */
+.litcard{background:linear-gradient(160deg,#f6edd8,#ecdfc0);color:#2e2416;border:1px solid #b89b5e;outline:3px double rgba(120,90,40,.45);outline-offset:-7px;border-radius:6px;padding:22px 24px 16px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.litT{font-family:var(--calli);font-size:25px;color:#7a1f1f;letter-spacing:2px;margin-bottom:10px}
+.litB{font-family:'KaiTi','STKaiti','DFKai-SB',serif;font-size:16.5px;line-height:2.05;text-align:justify}
+.litN{margin-top:12px;font-size:13.5px;color:#6b543a;border-top:1px dashed rgba(120,90,40,.5);padding-top:9px;line-height:1.7}
+.litS{text-align:right;margin-top:10px}
+.litS span{border:1.6px solid #a33327;color:#a33327;padding:2.5px 9px;border-radius:3px;font-size:12.5px;letter-spacing:1px;background:rgba(163,51,39,.05)}
 </style></head><body>
 <div id="left"><div id="top"><span id="date"></span><span id="hint" class="hint"></span><button onclick="endTurn()">結束回合 ▶</button><button id="sysTg" onclick="sysToggle()" style="background:linear-gradient(180deg,#5a4a28,#403418);color:var(--gold);font-size:12.5px;padding:6px 11px">⚙ 選單 ▲</button></div>
-<div id="sys"><button onclick="saveGame()">💾 存檔</button><button onclick="loadGame()">📂 讀檔</button><button onclick="loadAuto()">⏪ 自動存檔</button><button id="tg" onclick="toggleAuto()"></button><button onclick="if(!C||over||confirm('回到主選單？未存檔的進度將遺失。'))toMenu()">🏠 主選單</button><button onclick="undoTurn()">↩ 復原本回合</button><button onclick="dipPanel()">🕊 外交</button><button onclick="delegAll()">🗂 全部委任開/關</button><button onclick="autoplay()">🤖 託管</button><button onclick="createOfficer()">✨ 自創武將</button><button onclick="toggleFilter()">📜 戰報篩選</button><button onclick="openChron()">📖 史冊</button><button id="fnt" onclick="cycleFont()">🔤 字體：中</button><button id="mds" onclick="openMode()">🏛 模式：軍事</button><button id="sn" onclick="toggleSnd()"></button><button onclick="simulate(20,240)">🧪 模擬測試</button><button onclick="openCheck()">🔍 自檢</button><button onclick="openHelp()">📖 說明</button><button onclick="exportGame()">匯出</button><button onclick="document.getElementById('imp').click()">匯入</button><input type="file" id="imp" accept=".json" style="display:none" onchange="importGame(this)"><button class="ed" onclick="openOfficers()">🛠 武將編輯</button><button class="ed" onclick="openState()">🗺 存檔編輯</button><button class="ed" onclick="openParams()">⚙ 參數設定</button><span id="auto"></span></div>
+<div id="sys"><button onclick="saveGame()">💾 存檔</button><button onclick="loadGame()">📂 讀檔</button><button onclick="loadAuto()">⏪ 自動存檔</button><button id="tg" onclick="toggleAuto()"></button><button onclick="if(!C||over||confirm('回到主選單？未存檔的進度將遺失。'))toMenu()">🏠 主選單</button><button onclick="undoTurn()">↩ 復原本回合</button><button onclick="dipPanel()">🕊 外交</button><button onclick="delegAll()">🗂 全部委任開/關</button><button onclick="autoplay()">🤖 託管</button><button onclick="createOfficer()">✨ 自創武將</button><button onclick="toggleFilter()">📜 戰報篩選</button><button onclick="openChron()">📖 史冊</button><button onclick="openLitIndex()">📜 典籍</button><button id="fnt" onclick="cycleFont()">🔤 字體：中</button><button id="mds" onclick="openMode()">🏛 模式：軍事</button><button id="sn" onclick="toggleSnd()"></button><button onclick="simulate(20,240)">🧪 模擬測試</button><button onclick="openCheck()">🔍 自檢</button><button onclick="openHelp()">📖 說明</button><button onclick="exportGame()">匯出</button><button onclick="document.getElementById('imp').click()">匯入</button><input type="file" id="imp" accept=".json" style="display:none" onchange="importGame(this)"><button class="ed" onclick="openOfficers()">🛠 武將編輯</button><button class="ed" onclick="openState()">🗺 存檔編輯</button><button class="ed" onclick="openParams()">⚙ 參數設定</button><span id="auto"></span></div>
 <svg id="map" viewBox="0 0 500 450"></svg></div>
 <div id="side"><div id="stand"></div><button id="ptab" onclick="panelOpenUp()" style="display:none">▶ 城池資訊</button><div id="info" class="shut"></div></div>
 <div id="log"></div>
@@ -403,7 +411,7 @@ function toMenu(){closeModal();C=null;O=null;sel=null;pend=null;over=false;docum
 function start(f){initGame(f,parseInt(document.getElementById('sc').value),document.getElementById('df').value);assignModes();document.getElementById('log').innerHTML='';
 log(`【${SC[sc].n}／${CFG.diff[diff].n}】目標：統一天下，佔領全部10座城池。你是「${F[f].n}」。`);if(sc===0)log('📜 董卓亂政，天下群雄並起。');if(sc===1)log('📜 官渡之戰在即，曹操勢力最盛。');if(sc===2)log('📜 曹操大軍南下，下個月將有東風之變。');newQuest();
 chronicle(`${SC[sc].n}——${F[f].n}建旗立業，志在天下。`);CTRL={0:'ai',1:'ai',2:'ai',3:'ai'};CTRL[f]='human';INBOX={0:[],1:[],2:[],3:[]};
-showModal(`<h3>🎬 ${SC[sc].n}</h3><video src="img/opening.mp4" autoplay muted playsinline loop style="width:100%;max-width:520px;border-radius:10px;border:1px solid #c9a86a" onerror="this.outerHTML='<img src=\'img/map_bg.jpg\' style=\'width:100%;max-width:520px;border-radius:10px;border:1px solid #c9a86a\'>'"></video><div style="max-width:520px;line-height:1.95;font-size:15.5px;margin-top:8px">${PRO[sc]}</div><br><button onclick="closeModal()">⚔ 開戰</button>`);
+showModal(`<h3>🎬 ${SC[sc].n}</h3><video src="img/opening.mp4" autoplay muted playsinline loop style="width:100%;max-width:520px;border-radius:10px;border:1px solid #c9a86a" onerror="this.outerHTML='<img src=\'img/map_bg.jpg\' style=\'width:100%;max-width:520px;border-radius:10px;border:1px solid #c9a86a\'>'"></video><div style="max-width:520px;line-height:1.95;font-size:15.5px;margin-top:8px">${PRO[sc]}</div>${litCard(sc===0?'open190':sc===1?'open200':'open208')}<br><button onclick="closeModal()">⚔ 開戰</button>`);
 if(typeof Image!=='undefined')['img/event_guandu.jpg','img/event_chibi.jpg'].forEach(u=>{const im=new Image();im.src=u});
 turnStart=snapshot();draw();show();autoSave()}
 function initGame(f,s,df){me=f;sc=s;diff=df;const S=SC[s],st=CFG.start;year=S.y;month=S.m;over=false;sel=null;pend=null;atkUI=null;trUI=null;panelOpen=false;inMenu=false;AR=[];DL=[];EVQ=[];D={};lord=[0,5,10];turn=0;wind=0;weather='晴';TECH={0:[0,0,0,0],1:[0,0,0,0],2:[0,0,0,0],3:[0,0,0,0]};RDQ=[];rainNext=false;F[3].n='自立';SCH={0:0,1:0,2:0,3:0};MODE={0:'mil',1:'mil',2:'mil',3:'mil'};MODE_CD={0:0,1:0,2:0,3:0};MODT={0:[],1:[],2:[],3:[]};MODQ=[];dipLeft=CFG.dipPerMonth;customUsed=false;DIPB={0:CFG.dipPerMonth,1:CFG.dipPerMonth,2:CFG.dipPerMonth,3:CFG.dipPerMonth};if(f<0)CTRL={0:'ai',1:'ai',2:'ai',3:'ai'};propAt={};autopilot=false;flash={};arrows=[];
@@ -688,11 +696,40 @@ else{to.ash=turn;battle(o,from,to,n,unit,pre,P,from.mor,form)}}
 else{P.forEach(x=>x.army=true);AR.push({f:o.o,from:from.id,to:to.id,left:months,tot:months,n,u:unit,pre,party:P.map(x=>O.indexOf(x)),mor:from.mor,mode,form});flog(o.o,`⚔ ${P.map(x=>x.n).join('、')}率 ${n} 兵自${from.n}開拔${mode===1?'圍困':'進攻'}${to.n}——路程 ${months} 個月，長途行軍損耗士氣（出發士氣 ${from.mor|0}）。`,o.o===me,true)}}
 function kill(x){const i=O.indexOf(x),f0=x.o,wasLord=lord[f0]===i;dropItem(x);
 if(DEATH[x.n]){log(`💬 ${x.n}：「${DEATH[x.n]}」`,true);chronicle(`${x.n}陣亡，遺言：『${DEATH[x.n]}』`)}else if(wasLord&&f0>=0)chronicle(`${F[f0].n}君主${x.n}陣亡。`);
-delete x.cap;x.dead=true;x.c=-1;x.o=-2;if(wasLord)lordLost(f0)}
+eulogy(x);delete x.cap;x.dead=true;x.c=-1;x.o=-2;if(wasLord)lordLost(f0)}
 function lordLost(f){const mem=O.filter(x=>x.o===f&&!x.dead&&x.cap===undefined);if(!mem.length){lord[f]=-1;return}
 const nl=mem.sort((a,b)=>b.pol-a.pol)[0];lord[f]=O.indexOf(nl);chronicle(`${F[f].n}君主更替——${nl.n}繼任，全軍動搖。`);mem.forEach(x=>x.loy=Math.max(0,x.loy-25));
 C.filter(c=>c.o===f).forEach(c=>{c.troops=Math.floor(c.troops*.7);lowerOrder(c,20)});log(`👑 ${F[f].n}軍君主陣亡！由${nl.n}繼任，全軍動搖。`,true)}
-function factionFall(f){log(`☠ ${F[f].n}軍滅亡！`,true);chronicle(`${F[f].n}軍滅亡，退出天下之爭。`);banner(`${F[f].n}軍滅亡！`,'天下之勢，又變了');O.forEach(x=>{if(x.o===f&&!x.dead){x.o=-1;x.found=true;delete x.mv;delete x.army;delete x.cap;syncItem(x)}})}
+
+const LIT={
+open190:{t:'蒿里行 · 亂世之歎',s:'漢 · 曹操',x:'關東有義士，興兵討群凶。初期會盟津，乃心在咸陽。軍合力不齊，躊躇而雁行。勢利使人爭，嗣還自相戕。……白骨露於野，千里無雞鳴。生民百遺一，念之斷人腸。',n:'群雄討董卻各懷異心，曹操眼看聯軍自相殘殺、百姓遭殃，寫下這首詩。'},
+open200:{t:'短歌行 · 求賢之心',s:'漢 · 曹操',x:'對酒當歌，人生幾何！譬如朝露，去日苦多。慨當以慷，憂思難忘。何以解憂？唯有杜康。……月明星稀，烏鵲南飛。繞樹三匝，何枝可依？山不厭高，海不厭深。周公吐哺，天下歸心。',n:'官渡決戰前夕，曹操寫詩求賢——亂世之中，人才就是勝負手。'},
+open208:{t:'隆中對 · 三分之策',s:'《三國志 · 諸葛亮傳》',x:'將軍既帝室之胄，信義著於四海，總攬英雄，思賢如渴，若跨有荊、益，保其巖阻，西和諸戎，南撫夷越，外結好孫權，內修政理；天下有變，則命一上將將荊州之軍以向宛、洛，將軍身率益州之眾出於秦川，百姓孰敢不簞食壺漿以迎將軍者乎？誠如是，則霸業可成，漢室可興矣。',n:'諸葛亮未出茅廬，已為劉備定下三分天下之策——這就是著名的隆中對。'},
+guandu:{t:'官渡 · 卻十五日',s:'《三國志 · 武帝紀》裴注引《曹瞞傳》',x:'公與紹相拒連月，雖比戰斬將，然眾少糧盡，士卒疲乏。公謂運者曰：「卻十五日為汝破紹，不復勞汝矣。」',n:'糧盡兵疲之時，曹操撂下狠話：再給我十五天，必破袁紹——後來烏巢一把火，果然應驗。'},
+chibi:{t:'念奴嬌 · 赤壁懷古',s:'宋 · 蘇軾',x:'大江東去，浪淘盡，千古風流人物。故壘西邊，人道是，三國周郎赤壁。亂石穿空，驚濤拍岸，捲起千堆雪。江山如畫，一時多少豪傑。',n:'八百多年後，蘇軾夜遊赤壁寫下千古絕唱；而今夜，東風又起，火船將出。'},
+fall:{t:'臨江仙 · 成敗轉頭空',s:'明 · 楊慎（《三國演義》卷首詞）',x:'滾滾長江東逝水，浪花淘盡英雄。是非成敗轉頭空。青山依舊在，幾度夕陽紅。白髮漁樵江渚上，慣看秋月春風。一壺濁酒喜相逢。古今多少事，都付笑談中。',n:'一方霸業就此落幕。青山依舊，英雄已逝。'},
+unify:{t:'天下大勢 · 分久必合',s:'《三國演義》第一回',x:'話說天下大勢，分久必合，合久必分。',n:'這句話是小說的開頭，如今成了你這一局的結局——亂世終結，四海歸一。'},
+'d_曹操':{t:'觀滄海 · 魏武之志',s:'漢 · 曹操',x:'東臨碣石，以觀滄海。水何澹澹，山島竦峙。樹木叢生，百草豐茂。秋風蕭瑟，洪波湧起。日月之行，若出其中；星漢燦爛，若出其里。幸甚至哉，歌以詠志。',n:'曹操自言：山不厭高，海不厭深——納才如海，方成霸業。'},
+'d_劉備':{t:'白帝託孤',s:'《三國志 · 先主傳》',x:'君才十倍曹丕，必能安國，終定大事。若嗣子可輔，輔之；如其不才，君可自取。……勿以惡小而為之，勿以善小而不為。惟賢惟德，能服於人。',n:'劉備臨終託孤於諸葛亮，又留下「勿以惡小而為之」的遺訓給兒子劉禪。'},
+'d_孫權':{t:'生子當如孫仲謀',s:'《三國志 · 吳主傳》裴注引《吳歷》',x:'曹公望權軍，歎曰：「生子當如孫仲謀，劉景升兒子若豚犬耳！」',n:'連曹操都歎服：生兒子，就該像孫仲謀。'},
+'d_關羽':{t:'威震華夏',s:'《三國志 · 關羽傳》',x:'羽率眾攻曹仁於樊。曹公遣于禁助仁。秋，大霖雨，漢水泛溢，禁所督七軍皆沒。禁降羽，羽又斬將軍龐德。梁、郟、陸渾群盜或遙受羽印號，為之支黨，羽威震華夏。',n:'水淹七軍、威震華夏——這是關羽一生最輝煌的時刻。'},
+'d_張飛':{t:'義釋嚴顏',s:'《三國志 · 張飛傳》',x:'顏曰：「卿等無狀，侵奪我州，我州但有斷頭將軍，無有投降將軍也！」飛壯而釋之，引為上客。',n:'張飛義釋嚴顏——粗中有細，嚴顏的硬氣反而贏得他的敬重。'},
+'d_諸葛亮':{t:'蜀相 · 出師未捷',s:'唐 · 杜甫',x:'丞相祠堂何處尋，錦官城外柏森森。映階碧草自春色，隔葉黃鸝空好音。三顧頻煩天下計，兩朝開濟老臣心。出師未捷身先死，長使英雄淚滿襟。',n:'杜甫謁武侯祠之作。諸葛亮自謂「鞠躬盡瘁，死而後已」（相傳《後出師表》），正是此詩的寫照。'},
+'d_周瑜':{t:'公瑾當年',s:'宋 · 蘇軾《念奴嬌 · 赤壁懷古》',x:'遙想公瑾當年，小喬初嫁了，雄姿英發。羽扇綸巾，談笑間，檣櫓灰飛煙滅。故國神遊，多情應笑我，早生華髮。人生如夢，一尊還酹江月。',n:'蘇軾筆下的周瑜：羽扇綸巾，談笑間，檣櫓灰飛煙滅。'},
+'d_呂布':{t:'人中呂布',s:'《三國志 · 呂布傳》',x:'布便弓馬，膂力過人，號為飛將。……時人語曰：「人中呂布，馬中赤兔。」',n:'當時人對天下第一猛將的評語：人中呂布，馬中赤兔。'},
+'d_趙雲':{t:'空營計',s:'《三國志 · 趙雲傳》裴注引《雲別傳》',x:'雲入營，更大開門，偃旗息鼓。公軍疑雲有伏兵，引去。雲雷鼓震天，惟以戎弩於後射公軍，公軍驚駭，自相蹂踐，墮漢水中死者甚多。',n:'漢水之戰，趙雲大開營門、偃旗息鼓，曹軍疑有伏兵而退——空營計。'},
+'d_司馬懿':{t:'鷹視狼顧',s:'《晉書 · 宣帝紀》',x:'魏武察帝有雄豪志，聞有狼顧相，欲驗之。乃召使前行，令反顧，面正向後而身不動。又嘗夢三馬同食一槽，甚惡焉。',n:'曹操察覺司馬懿有「狼顧之相」，又夢見三馬同槽——終究，司馬家奪了曹魏的江山。'},
+'d_陸遜':{t:'夷陵一把火',s:'《三國志 · 陸遜傳》',x:'遜曰：「吾已曉破之之術。」乃敕各持一把茅，以火攻拔之。一爾勢成，通率諸軍同時俱攻，破其四十餘營。',n:'夷陵之戰，陸遜一把火燒盡劉備連營四十餘座，蜀漢元氣大傷。'},
+'d_姜維':{t:'膽如斗大',s:'《三國志 · 姜維傳》裴注引《世語》',x:'維死時，見剖，膽如斗大。',n:'姜維死時被剖腹，膽大如斗——至死不屈的膽氣。'},
+'d_郭嘉':{t:'奉孝之歎',s:'《三國志 · 郭嘉傳》及裴注',x:'曹公曰：「使孤成大業者，必此人也。」嘉既卒，及赤壁之敗，曹公又歎曰：「郭奉孝在，不使孤至此。」',n:'郭嘉早逝。赤壁敗後，曹操歎道：郭奉孝若在，不使我至此。'}
+};
+const litOK=()=>!DEMO&&!autopilot&&me>=0&&CTRL[me]==='human'&&!quiet;
+function litCard(k){const L=LIT[k];if(!L)return'';return `<div class="litcard"><div class="litT">📜 ${L.t}</div><div class="litB">${L.x}</div>${L.n?`<div class="litN">💡 ${L.n}</div>`:''}<div class="litS"><span>${L.s}</span></div></div>`}
+function showLit(k){if(!LIT[k])return;showModal(litCard(k)+'<div style="margin-top:12px"><button onclick="closeModal()">掩卷 · 繼續</button> <button onclick="openLitIndex()">📜 史冊典籍</button></div>')}
+function lit(k){const L=LIT[k];if(!L)return;log('📜 '+L.t+'（'+L.s+'）',true);if(litOK())ask(()=>showLit(k))}
+function eulogy(o){if(LIT['d_'+o.n])lit('d_'+o.n)}
+function openLitIndex(){showModal('<h3>📜 史冊典籍</h3><div>關鍵時刻出現的史傳與詩文都收在這裡，隨時展卷重溫。</div>'+Object.keys(LIT).map(k=>`<div style="margin-top:7px"><button onclick="showLit('${k}')">📜 ${LIT[k].t}</button> <small>${LIT[k].s}</small></div>`).join('')+'<div style="margin-top:12px"><button onclick="closeModal()">關閉</button></div>')}
+function factionFall(f){log(`☠ ${F[f].n}軍滅亡！`,true);lit('fall');chronicle(`${F[f].n}軍滅亡，退出天下之爭。`);banner(`${F[f].n}軍滅亡！`,'天下之勢，又變了');O.forEach(x=>{if(x.o===f&&!x.dead){x.o=-1;x.found=true;delete x.mv;delete x.army;delete x.cap;syncItem(x)}})}
 function battle(a,from,to,n,ua,pre=0,party=null,morA=null,form=0){const P=party||[a],att=a.o,prev=to.o,dOff=offs(to.id,prev).sort((x,y)=>y.war-x.war),orig=to.troops;let d=dOff[0]||{n:'民兵',war:30,int:30,tr:''};const mA=morA===null||morA===undefined?morOf(from):morA,mD=morOf(to);
 const inv=att===me||prev===me,warn=prev===me&&att!==me,ud=to.unit,say=(t,w)=>flog(att,t,inv,w&&warn);
 say(`${P.length>1?P.map(x=>x.n).join('、'):a.n}自${from.n}率 ${n} ${U[ua]}進攻${to.n}（${F[prev].n}・${to.terr}・守軍${U[ud]} ${to.troops|0}，士氣 ${mD|0}；攻方士氣 ${mA|0}）${pre?'，戰前計略：'+PRE[pre]:''}。`,true);if(inv)sfx('battle');
@@ -734,7 +771,7 @@ else{say(`⚔ 進攻${to.n}失敗，${a.n}退回，餘兵 ${Math.max(0,at)|0}；
 P.forEach(x=>gainXP(x,dt<=0?40:25));if(dOff.length)gainXP(d,25);
 checkEnd()}
 function checkEnd(){if(over)return;const mine=me>=0?C.filter(c=>c.o===me).length:-1;
-const fin=(t,w)=>{over=true;chronicle(w?'天下統一——亂世終結，四海歸一。':`${F[me].n}軍覆滅，霸業成空。`);if(w)sfx('win');ask(()=>showModal(`<h3>${t}</h3>歷時 ${turn} 個月（${year}年${month}月）。<br>`+FALL.map(f=>`${F[f].n}：${C.filter(c=>c.o===f).length} 城`).join('　')+`<br><button onclick="toMenu()">返回主選單</button><button onclick="closeModal()">繼續檢視</button>`),0)};
+const fin=(t,w)=>{over=true;chronicle(w?'天下統一——亂世終結，四海歸一。':`${F[me].n}軍覆滅，霸業成空。`);if(w)sfx('win');lit(w?'unify':'fall');ask(()=>showModal(`<h3>${t}</h3>歷時 ${turn} 個月（${year}年${month}月）。<br>`+FALL.map(f=>`${F[f].n}：${C.filter(c=>c.o===f).length} 城`).join('　')+`<br><button onclick="toMenu()">返回主選單</button><button onclick="closeModal()">繼續檢視</button>`),0)};
 if(me>=0&&mine===C.length)fin('🏆 天下統一！',true);
 else if(me>=0&&mine===0)fin('☠ 你的勢力已經滅亡。',false);
 else if(me<0&&C.every(c=>c.o===C[0].o))over=true}
@@ -1044,8 +1081,8 @@ if(FALL.filter(alive).length<=2){const myDip=me>=0?FALL.filter(g=>g!==me&&dip(me
 if(me>=0&&!quiet){if(quest){if(questDone()){const lc=O[lord[me]]&&C[O[lord[me]].c]&&C[O[lord[me]].c].o===me?C[O[lord[me]].c]:C.find(c=>c.o===me);if(lc)lc.gold+=quest.reward;chronicle(`詔令達成：${quest.txt}，朝廷賞金 ${quest.reward}。`);log(`📜 詔令達成：${quest.txt}！賞金 ${quest.reward} 已送至${lc?lc.n:'國庫'}。`,true);quest=null}
 else if(turn>quest.dl){log(`📜 詔令逾期：${quest.txt}（沒有懲罰，量力而為）。`,true);quest=null}}
 if(!quest&&(month===1||month===7))newQuest()}
-if(year===200&&month===10){log('📜 官渡之戰：鄴城糧倉遭焚。',C[0].o===me);C[0].food*=.6;chronicle('官渡之戰——鄴城糧倉遭焚，袁紹軍勢大挫。');cine('img/event_guandu.jpg','官渡之戰','烏巢焚糧——北方霸局，就此逆轉')}
-if(year===208&&month===11){wind=3;log('📜 赤壁之戰：東風驟起，火計威力大增（3個月）！');chronicle('赤壁之戰——東風驟起，火燒連環船，三分之勢成。');cine('img/event_chibi.jpg','赤壁之戰','東風驟起，火燒連環船')}
+if(year===200&&month===10){log('📜 官渡之戰：鄴城糧倉遭焚。',C[0].o===me);C[0].food*=.6;chronicle('官渡之戰——鄴城糧倉遭焚，袁紹軍勢大挫。');cine('img/event_guandu.jpg','官渡之戰','烏巢焚糧——北方霸局，就此逆轉');lit('guandu')}
+if(year===208&&month===11){wind=3;log('📜 赤壁之戰：東風驟起，火計威力大增（3個月）！');chronicle('赤壁之戰——東風驟起，火燒連環船，三分之勢成。');cine('img/event_chibi.jpg','赤壁之戰','東風驟起，火燒連環船');lit('chibi')}
 if(R()<CFG.eventRate){const c=rnd(C),k=rnd(['蝗災','瘟疫','豐收','商隊','祥瑞','旱災','工匠','流民','異寶']);
 if(EVCHOICE[k]&&c.o===me&&me>=0&&!quiet&&!autopilot){EVQ.push({k,c:c.id});log(`🌪 ${c.n}發生「${k}」——待你裁決。`,true)}
 else applyEvent(k,c,-1)}}
@@ -1096,7 +1133,7 @@ function applyFont(){const bd=document.body;if(!bd||!bd.classList)return;bd.clas
 function cycleFont(){uiFont=(uiFont+1)%3;ls.set('sgs_font',uiFont);applyFont()}
 function sysTab(id){['g1','g2','g3','g4'].forEach(g=>{const p=document.getElementById('sysP'+g);if(p)p.classList.toggle('on',g===id);const b=document.getElementById('sysT'+g);if(b)b.classList.toggle('on',g===id)})}
 function sysTabsInit(){const sys=document.getElementById('sys');if(!sys||!sys.children||!sys.appendChild||!document.createElement)return;
-const groups={g1:['saveGame','loadGame','loadAuto','toggleAuto','toMenu','undoTurn'],g2:['dipPanel','delegAll','autoplay','createOfficer'],g3:['toggleFilter','openChron','toggleSnd','simulate','openCheck','openHelp'],g4:['exportGame','openOfficers','openState','openParams']};
+const groups={g1:['saveGame','loadGame','loadAuto','toggleAuto','toMenu','undoTurn'],g2:['dipPanel','delegAll','autoplay','createOfficer'],g3:['toggleFilter','openChron','openLitIndex','toggleSnd','simulate','openCheck','openHelp'],g4:['exportGame','openOfficers','openState','openParams']};
 const names={g1:'系統',g2:'行動',g3:'紀錄',g4:'編輯'};
 const bar=document.createElement('div');bar.id='sysTabs';const pages={};
 ['g1','g2','g3','g4'].forEach(g=>{const b=document.createElement('button');b.id='sysT'+g;b.textContent=names[g];b.onclick=()=>sysTab(g);bar.appendChild(b);
