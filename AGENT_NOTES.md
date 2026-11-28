@@ -179,3 +179,4 @@
 - **v13.1 出征改点选面板**：点目标城后开 `openAttack` 弹窗（`atkUI` 状态 + `atkDep/atkUnit/atkPre/atkTroops/atkGo/atkCancel`）——副将点选切换（金色高亮，最多 2 位）、兵力滑杆、兵种与战前计略点选，不再用 prompt 输编号；原来的 prompt 链（副将/兵力/兵种/计略）已全部移除。输送的比例选择仍是 prompt（单选一键，暂留）。
 - **v13.2 右侧面板现代化**：`#info` 改玻璃拟态（半透明渐变 + backdrop blur + 金边圆角），默认收起（`panelOpen=false`、markup 带 `shut` 类），点选城池才滑出（`clickCity` 置 `panelOpen=true`；`show()` 调 `panelApply()` 同步），标题右上角有「收起 »」按钮（`panelHide()`），收起后侧栏顶部出现「▶ 城池資訊」小条（`panelOpenUp()`）可再展开；`#side`/`#log` 同步半透明，武将卡改半透明、面板内按钮改胶囊形。
 - **v13.3 全面点选化**：输送改弹窗（`openTransport/trUI`：快捷比例按钮 ¼/½/¾/全部 + 金/粮/兵三条滑杆，兵力上限＝全兵−100）；宝物配戴（`itemGive/itemTake`）、登用多人时选人（`recruitPick/doRecruit`）、存档/读档栏位（`saveSlot/loadSlot`）、托管月数（`autoRun`）全部改点选弹窗，不再用 prompt 输编号。只有自创武将（姓名+数值）与编辑器/参数设定等配置界面保留输入，符合 Ping「只有配置界面不得已才输入数字」的原则。
+- **v13.4 顶部系统工具栏可收起**：`#sys`（存档/读档/外交/托管等按钮排）加 `shut` 收起态（高度/透明度过渡），顶栏加「⚙ 選單 ▲/▼」小按钮（`sysToggle/sysApply`），状态存 localStorage（`sgs_sys_shut`），下次打开记得。

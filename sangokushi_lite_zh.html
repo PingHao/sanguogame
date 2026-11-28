@@ -8,7 +8,8 @@ body{margin:0;font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans
 #date{font-family:"Songti TC","Noto Serif TC","Microsoft JhengHei",serif;font-size:17px;font-weight:700;color:var(--gold);letter-spacing:.5px;text-shadow:0 1px 2px #000}
 #top button{background:linear-gradient(180deg,#d9ab3c,#a87f24);color:#241a05;font-weight:700;font-size:15px;padding:8px 16px;border-radius:8px;box-shadow:0 2px 6px #0008,inset 0 1px 0 #ffe9a0}
 #top button:hover:not(:disabled){background:linear-gradient(180deg,#eec95e,#bd9130)}
-#sys{padding:5px 8px;background:#211a10;display:flex;flex-wrap:wrap;align-items:center;gap:2px;border-bottom:1px solid #3a2d1a}
+#sys{padding:5px 8px;background:#211a10;display:flex;flex-wrap:wrap;align-items:center;gap:2px;border-bottom:1px solid #3a2d1a;max-height:190px;transition:max-height .32s ease,opacity .25s ease,padding .3s ease;overflow:hidden}
+#sys.shut{max-height:0;padding-top:0;padding-bottom:0;opacity:0;border-bottom-width:0}
 svg{flex:1;background:radial-gradient(420px 300px at 55% 40%,#3d5238,#2b3a2a 75%);min-height:260px}
 #side{width:420px;background:linear-gradient(180deg,rgba(46,36,20,.86),rgba(28,21,12,.92));backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);padding:10px;overflow:auto;border-left:2px solid var(--line);display:flex;flex-direction:column;box-shadow:-4px 0 14px #0006}
 #info{flex:1;overflow:auto;padding:12px 12px 8px;border-radius:16px;background:linear-gradient(165deg,rgba(96,74,36,.34),rgba(22,16,8,.55));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,211,107,.30);box-shadow:0 10px 28px #0008,inset 0 1px 0 rgba(255,233,160,.14);transition:flex .34s ease,opacity .26s ease,transform .26s ease,padding .3s ease}
@@ -72,7 +73,7 @@ body{flex-direction:column;height:auto;min-height:100dvh}
 button{font-size:14.5px;padding:8px 11px}#sys button{font-size:12.5px;padding:6px 9px}
 #log{height:210px}}
 </style></head><body>
-<div id="left"><div id="top"><span id="date"></span><span id="hint" class="hint"></span><button onclick="endTurn()">結束回合 ▶</button></div>
+<div id="left"><div id="top"><span id="date"></span><span id="hint" class="hint"></span><button onclick="endTurn()">結束回合 ▶</button><button id="sysTg" onclick="sysToggle()" style="background:linear-gradient(180deg,#5a4a28,#403418);color:var(--gold);font-size:12.5px;padding:6px 11px">⚙ 選單 ▲</button></div>
 <div id="sys"><button onclick="saveGame()">💾 存檔</button><button onclick="loadGame()">📂 讀檔</button><button onclick="loadAuto()">⏪ 自動存檔</button><button id="tg" onclick="toggleAuto()"></button><button onclick="undoTurn()">↩ 復原本回合</button><button onclick="dipPanel()">🕊 外交</button><button onclick="delegAll()">🗂 全部委任開/關</button><button onclick="autoplay()">🤖 託管</button><button onclick="createOfficer()">✨ 自創武將</button><button onclick="toggleFilter()">📜 戰報篩選</button><button onclick="openChron()">📖 史冊</button><button id="sn" onclick="toggleSnd()"></button><button onclick="simulate(20,240)">🧪 模擬測試</button><button onclick="openCheck()">🔍 自檢</button><button onclick="openHelp()">📖 說明</button><button onclick="exportGame()">匯出</button><button onclick="document.getElementById('imp').click()">匯入</button><input type="file" id="imp" accept=".json" style="display:none" onchange="importGame(this)"><button class="ed" onclick="openOfficers()">🛠 武將編輯</button><button class="ed" onclick="openState()">🗺 存檔編輯</button><button class="ed" onclick="openParams()">⚙ 參數設定</button><span id="auto"></span></div>
 <svg id="map" viewBox="0 0 500 450"></svg></div>
 <div id="side"><button id="ptab" onclick="panelOpenUp()" style="display:none">▶ 城池資訊</button><div id="info" class="shut"></div><div id="log"></div></div>
@@ -131,6 +132,10 @@ function sfx(k){if(quiet||!sndOn)return;try{AC=AC||new(window.AudioContext||wind
 const seq={click:[[520,.05]],ok:[[660,.08],[880,.1]],bad:[[200,.15]],battle:[[110,.12],[90,.12],[140,.15]],win:[[523,.12],[659,.12],[784,.12],[1047,.25]]}[k]||[];let t=AC.currentTime;
 seq.forEach(([f,d])=>{const o=AC.createOscillator(),g=AC.createGain();o.type=k==='battle'?'sawtooth':'triangle';o.frequency.value=f;g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d);t+=d})}catch(e){}}
 function toggleSnd(){sndOn=!sndOn;updBtn()}
+let sysOpen=true;
+function sysApply(){const s=document.getElementById('sys');if(s&&s.classList)s.classList.toggle('shut',!sysOpen);const b=document.getElementById('sysTg');if(b)b.textContent=sysOpen?'⚙ 選單 ▲':'⚙ 選單 ▼'}
+function sysToggle(){sysOpen=!sysOpen;ls.set('sgs_sys_shut',sysOpen?'0':'1');sysApply()}
+sysOpen=ls.get('sgs_sys_shut')!=='1';sysApply();
 function updBtn(){document.getElementById('tg').textContent='自動存檔：'+(autoOn?'開':'關');document.getElementById('sn').textContent=sndOn?'🔊 音效：開':'🔇 音效：關'}
 function toggleFilter(){document.getElementById('log').classList.toggle('mine')}
 function showModal(h){document.getElementById('mbox').innerHTML=h;document.getElementById('modal').style.display='flex'}
