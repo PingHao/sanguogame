@@ -1,4 +1,5 @@
-<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>三國志 Lite</title>
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Zhi+Mang+Xing&display=swap" rel="stylesheet"><title>三國志 Lite</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--gold:#e6c65c;--gold2:#c9a227;--ink:#ecdfc0;--panel:#2c2214;--line:#57452a}
@@ -78,13 +79,68 @@ body{flex-direction:column;height:auto;min-height:100dvh}
 #info{overflow:visible}#info.shut{overflow:hidden}svg{height:64vw;min-height:300px;flex:none}
 button{font-size:14.5px;padding:8px 11px}#sys button{font-size:12.5px;padding:6px 9px}
 #log{height:210px}}
+
+/* ===== v19 全屏 Overlay 佈局：四角資訊・中央地圖留白・書法字體・控制分頁 ===== */
+:root{--calli:"Ma Shan Zheng","Zhi Mang Xing","STKaiti","KaiTi","Kaiti SC","Songti TC",serif}
+body{display:block;height:100dvh;overflow:hidden}
+#left{position:fixed;inset:0;display:block}
+svg#map{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1120px,95vw,105dvh);height:auto;aspect-ratio:500/450;flex:none;border-radius:16px;box-shadow:0 22px 70px #000b,0 0 0 1px #57452a88;overflow:hidden}
+#top{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:30;width:max-content;max-width:97vw;border:1px solid rgba(255,211,107,.35);border-radius:999px;padding:6px 16px;background:linear-gradient(180deg,rgba(61,47,27,.9),rgba(38,28,15,.92));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#date{font-family:var(--calli);font-size:20px;letter-spacing:2px}
+#top button{font-family:var(--calli);letter-spacing:2px}
+#sys{position:fixed;top:66px;right:10px;z-index:29;width:216px;flex-direction:column;align-items:stretch;gap:4px;padding:9px;border:1px solid rgba(255,211,107,.32);border-radius:14px;background:linear-gradient(180deg,rgba(33,26,16,.93),rgba(20,15,9,.95));backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);max-height:calc(100dvh - 86px);overflow:auto;box-shadow:0 12px 30px #0008}
+#sys.shut{max-height:0;padding-top:0;padding-bottom:0;opacity:0;border-width:0}
+#sys button{width:100%;font-size:13.5px}
+#sysTabs{display:flex;gap:4px;margin-bottom:7px}
+#sysTabs button{flex:1;padding:6px 1px;font-size:14px;background:linear-gradient(180deg,#4a3a20,#33270f)}
+#sysTabs button.on{background:linear-gradient(180deg,#d9ab3c,#a87f24);color:#241a05}
+.sysPage{display:none;flex-direction:column;gap:4px}
+.sysPage.on{display:flex}
+#side{position:fixed;right:10px;bottom:10px;z-index:28;width:min(412px,45vw);max-height:57dvh;border:1px solid rgba(255,211,107,.32);border-radius:16px;box-shadow:0 14px 34px #0009}
+#info{flex:none;max-height:calc(57dvh - 26px)}
+#log{position:fixed;left:10px;bottom:10px;z-index:28;width:min(448px,41vw);height:29dvh;margin-top:0;border-radius:14px;background:linear-gradient(180deg,rgba(24,18,10,.88),rgba(14,10,5,.93));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 12px 30px #0008}
+#crest{position:fixed;top:10px;left:12px;z-index:30;display:flex;gap:13px;align-items:center;padding:9px 18px 9px 12px;border:1px solid rgba(255,211,107,.38);border-radius:16px;background:linear-gradient(135deg,rgba(46,36,20,.85),rgba(22,16,8,.8));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 10px 26px #0008;pointer-events:none;max-width:44vw}
+#crest .big{font-family:var(--calli);font-size:62px;line-height:1.05;text-shadow:0 2px 0 #000,0 0 24px rgba(230,198,92,.30)}
+#crest .nm{font-family:var(--calli);font-size:23px;color:var(--ink);letter-spacing:2px}
+#crest .sub{font-size:12.5px;color:#cdbd90;line-height:1.55;margin-top:2px}
+button{font-family:var(--calli);letter-spacing:1px}
+#info h3,#modal h3{font-family:var(--calli);letter-spacing:2px;font-weight:400}
+#cine .ct{font-family:var(--calli);font-weight:400}
+#demoBar{bottom:12px}
+@media(max-width:900px){
+#crest{max-width:58vw;padding:6px 12px 6px 8px}#crest .big{font-size:40px}#crest .nm{font-size:17px}#crest .sub{font-size:11px}
+#side{left:8px;right:8px;width:auto;max-height:46dvh}#info{max-height:calc(46dvh - 26px)}
+#log{width:62vw;height:19dvh;bottom:auto;top:118px}
+#sys{width:182px;top:60px}
+svg#map{width:97vw}
+}
+
+/* ===== v19.1 古色古香：右上大頭像・印章勢力・控制移左・雙線畫框 ===== */
+body::after{content:'';position:fixed;inset:9px;border:1px solid rgba(201,162,39,.34);outline:1px solid rgba(201,162,39,.16);outline-offset:4px;pointer-events:none;z-index:24}
+#crest .big{background:linear-gradient(160deg,#a53428,#872619);color:#f6ead2;border-radius:10px;padding:5px 13px 9px;transform:rotate(-2deg);box-shadow:inset 0 0 0 2px rgba(246,234,210,.38),inset 0 0 18px rgba(0,0,0,.35),0 5px 12px #0008;text-shadow:0 1px 0 rgba(0,0,0,.35)}
+#sys{left:12px;right:auto;top:136px;max-height:calc(100dvh - 136px - 29dvh - 34px);outline:1px solid rgba(230,198,92,.22);outline-offset:3px}
+#side,#log,#top{outline:1px solid rgba(230,198,92,.20);outline-offset:3px}
+svg#map{border:2px solid #6d5626;outline:1px solid rgba(230,198,92,.35);outline-offset:5px}
+#portrait{position:fixed;top:12px;right:12px;z-index:30;width:198px;border:1px solid rgba(255,211,107,.5);border-radius:14px;overflow:hidden;background:linear-gradient(180deg,#241a0e,#171008);box-shadow:0 16px 36px #000b;outline:1px solid rgba(230,198,92,.28);outline-offset:3px}
+#portrait img{width:100%;height:238px;object-fit:cover;object-position:top center;display:block;filter:sepia(.20) saturate(1.03)}
+#portrait .pname{position:absolute;top:9px;left:9px;writing-mode:vertical-rl;font-family:var(--calli);font-size:28px;letter-spacing:5px;color:#f3e5bb;background:rgba(20,12,4,.58);padding:9px 3px;border:1px solid rgba(255,211,107,.45);border-radius:6px;text-shadow:0 2px 5px #000}
+#portrait .pstats{padding:8px 11px 10px;font-size:12.5px;line-height:1.6;color:#dccb9c;border-top:1px solid rgba(255,211,107,.30);background:linear-gradient(180deg,rgba(96,74,36,.30),rgba(22,16,8,.4))}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#6b5322;border-radius:5px;border:2px solid #171008}::-webkit-scrollbar-track{background:rgba(0,0,0,.25)}
+*{scrollbar-width:thin;scrollbar-color:#6b5322 rgba(0,0,0,.25)}
+@media(max-width:900px){
+#portrait{width:120px}#portrait img{height:140px}#portrait .pname{font-size:19px;letter-spacing:3px}#portrait .pstats{font-size:10.5px;padding:5px 7px 6px}
+#sys{top:112px;left:8px}
+}
 </style></head><body>
 <div id="left"><div id="top"><span id="date"></span><span id="hint" class="hint"></span><button onclick="endTurn()">結束回合 ▶</button><button id="sysTg" onclick="sysToggle()" style="background:linear-gradient(180deg,#5a4a28,#403418);color:var(--gold);font-size:12.5px;padding:6px 11px">⚙ 選單 ▲</button></div>
 <div id="sys"><button onclick="saveGame()">💾 存檔</button><button onclick="loadGame()">📂 讀檔</button><button onclick="loadAuto()">⏪ 自動存檔</button><button id="tg" onclick="toggleAuto()"></button><button onclick="if(!C||over||confirm('回到主選單？未存檔的進度將遺失。'))toMenu()">🏠 主選單</button><button onclick="undoTurn()">↩ 復原本回合</button><button onclick="dipPanel()">🕊 外交</button><button onclick="delegAll()">🗂 全部委任開/關</button><button onclick="autoplay()">🤖 託管</button><button onclick="createOfficer()">✨ 自創武將</button><button onclick="toggleFilter()">📜 戰報篩選</button><button onclick="openChron()">📖 史冊</button><button id="sn" onclick="toggleSnd()"></button><button onclick="simulate(20,240)">🧪 模擬測試</button><button onclick="openCheck()">🔍 自檢</button><button onclick="openHelp()">📖 說明</button><button onclick="exportGame()">匯出</button><button onclick="document.getElementById('imp').click()">匯入</button><input type="file" id="imp" accept=".json" style="display:none" onchange="importGame(this)"><button class="ed" onclick="openOfficers()">🛠 武將編輯</button><button class="ed" onclick="openState()">🗺 存檔編輯</button><button class="ed" onclick="openParams()">⚙ 參數設定</button><span id="auto"></span></div>
 <svg id="map" viewBox="0 0 500 450"></svg></div>
-<div id="side"><button id="ptab" onclick="panelOpenUp()" style="display:none">▶ 城池資訊</button><div id="info" class="shut"></div><div id="log"></div></div>
+<div id="side"><button id="ptab" onclick="panelOpenUp()" style="display:none">▶ 城池資訊</button><div id="info" class="shut"></div></div>
+<div id="log"></div>
 <div id="modal"><div id="mbox"></div></div>
 <div id="banner"></div>
+<div id="crest"></div>
+<div id="portrait"></div>
 <div id="cine" onclick="this.classList.remove('on')"></div>
 <div id="demoBar" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:80;background:rgba(20,14,6,.94);border:1px solid #c9a86a;border-radius:12px;padding:8px 14px;align-items:center;gap:10px;box-shadow:0 4px 18px rgba(0,0,0,.55)">
 <span id="demoTxt" style="font-size:14px;white-space:nowrap"></span>
@@ -276,7 +332,7 @@ function exportGame(){if(!C||me<0){alert('請先開始遊戲。');return}
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([snapshot()],{type:'application/json'}));a.download=`sangokushi_${year}_${month}.json`;a.click();log('已匯出存檔檔案。')}
 function importGame(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();
 r.onload=()=>{try{restore(r.result,'匯入檔案')}catch(e){alert('無法讀取檔案：'+e.message)}inp.value=''};r.readAsText(f)}
-function menu(){let h=`<b>劇本：</b><select id="sc">${SC.map((s,i)=>`<option value="${i}">${s.n}</option>`).join('')}</select>　<b>難度：</b><select id="df">${Object.keys(CFG.diff).map(k=>`<option value="${k}" ${k==='normal'?'selected':''}>${CFG.diff[k].n}</option>`).join('')}</select><br>請選擇勢力：<br><button onclick="start(0)">魏</button><button onclick="start(1)">蜀</button><button onclick="start(2)">吳</button><br><button onclick="startDemo()" style="margin-top:6px">🎬 觀戰演示（不用動手，看電腦對戰全程）</button><br><small>第一次玩？按上方「📖 說明」。開局前可先用「🛠 武將編輯」「⚙ 參數設定」調整名冊與規則。</small>`;
+function menu(){updCrest();let h=`<b>劇本：</b><select id="sc">${SC.map((s,i)=>`<option value="${i}">${s.n}</option>`).join('')}</select>　<b>難度：</b><select id="df">${Object.keys(CFG.diff).map(k=>`<option value="${k}" ${k==='normal'?'selected':''}>${CFG.diff[k].n}</option>`).join('')}</select><br>請選擇勢力：<br><button onclick="start(0)">魏</button><button onclick="start(1)">蜀</button><button onclick="start(2)">吳</button><br><button onclick="startDemo()" style="margin-top:6px">🎬 觀戰演示（不用動手，看電腦對戰全程）</button><br><small>第一次玩？按上方「📖 說明」。開局前可先用「🛠 武將編輯」「⚙ 參數設定」調整名冊與規則。</small>`;
 const a=ls.get(AKEY);if(a){try{const d=JSON.parse(a);h+=`<hr>偵測到自動存檔（${d.t}，${F[d.me].n}，${d.year}年${d.month}月）<br><button onclick="loadAuto()">繼續上次遊戲</button>`}catch(e){}}
 document.getElementById('info').innerHTML=h;inMenu=true;panelApply()}
 function toMenu(){closeModal();C=null;O=null;sel=null;pend=null;over=false;document.getElementById('map').innerHTML='';document.getElementById('date').textContent='';menu()}
@@ -379,7 +435,7 @@ return `<div class="off ${o.acted?'done':''}"><img src="${portraitOf(o)}" style=
 ${B('farm','開墾')}${B('com','商業')}${B('patrol','巡察')}${B('train','訓練')}${B('draft','徵兵')}${B('search','探索')}${B('recruit','登用')}<br>
 ${B('attack','出征')}${B('rumor','流言')}${B('fire','火計')}${B('defect','策反')}${B('discord','二虎')}${B('bolt','落雷')}${B('hex','妖言')}<br>
 ${B('move','輸送')}${B('go','移動')}${B('teach','傳授')}${B('rd','研發')}${B('school','興學')}${B('wind','借風')}${B('rain','祈雨')}<button onclick="cmd(${i},'reward')">賞賜</button><button onclick="cmd(${i},'item')">寶物</button></div>`}
-function show(){if(quiet)return;const el=document.getElementById('info');if(!C)return;panelApply();
+function show(){if(quiet)return;const el=document.getElementById('info');if(!C)return;updCrest();panelApply();
 if(sel===null){el.innerHTML='請點選地圖上的城池。';return}
 const c=C[sel];let h='';{const camp=AR.find(a=>a.sg&&a.to===sel&&!a.dead);if(camp)h+=`<div style="background:#5a1f1f;border:1px solid #a33;border-radius:8px;padding:5px 9px;margin-bottom:6px">🏯 <b>${c.n} 正被 ${F[camp.f].n} 圍困</b>——圍軍 ${camp.n} 兵・士氣 ${camp.mor|0}；城中存糧 ${c.food|0}・士氣 ${c.mor|0}${c.o===me?` <button class="b gold" onclick="sortieBtn(${sel})">🌙 出擊破圍</button>`:''}</div>`}
 h+=`<h3>${c.n} <small style="color:${F[c.o].c}">${F[c.o].n}</small> <small>${c.terr}・守軍${U[c.unit]}</small><button class="pclose" onclick="panelHide()">收起 »</button></h3>`;
@@ -917,6 +973,35 @@ const n=prompt('武將姓名（最多4字）');if(!n)return;const p=prompt(`分�
 const [w,i,po]=p.split(/[,，\s]+/).map(Number);if([w,i,po].some(v=>!(v>=30&&v<=100))||w+i+po>CFG.customPoints){alert('能力值不合規定。');return}
 const city=(sel!==null&&C[sel].o===me)?C[sel]:C.find(c=>c.o===me);
 O.push({n:n.slice(0,4),war:w,int:i,pol:po,o:me,c:city.id,tr:'',loy:90,acted:false,found:false,dead:false,custom:true});customUsed=true;log(`✨ 自創武將「${n.slice(0,4)}」加入${city.n}！`);draw();show()}
+/* ===== v19 Overlay：勢力印璽（左上）+ 控制分頁 ===== */
+function updCrest(){const el=document.getElementById('crest');if(!el)return;
+if(!C||me<0||inMenu){el.innerHTML='<div class="big">三國志</div><div><div class="nm">Lite</div><div class="sub">天下大勢，分久必合</div></div>';updPortrait();return}
+const tot=k=>C.filter(c=>c.o===me).reduce((s,c)=>s+Math.floor(c[k]),0),ld=O[lord[me]];
+el.innerHTML='<div class="big">'+F[me].n[0]+'</div><div><div class="nm" style="color:'+F[me].c+'">'+(me===3?F[me].n:F[me].n+'軍')+'</div><div class="sub">君主 '+(ld?ld.n:'—')+'｜城 '+C.filter(c=>c.o===me).length+'｜兵 '+tot('troops')+'｜金 '+tot('gold')+'｜糧 '+tot('food')+'｜學者 '+SCH[me]+'</div></div>';updPortrait()}
+function updPortrait(){const el=document.getElementById('portrait');if(!el)return;
+if(!C||me<0||inMenu){el.style.display='none';return}
+let o=null;
+if(sel>=0&&C[sel]){const L=offs(sel,C[sel].o);if(L.length)o=L.reduce((a,b)=>(b.tr||0)>(a.tr||0)?b:a,L[0]);
+const lg=O[lord[C[sel].o]];if(lg&&lg.c===sel)o=lg}
+if(!o)o=O[lord[me]];
+if(!o||o.dead){el.style.display='none';return}
+el.style.display='block';
+const of=o.c>=0&&C[o.c]?C[o.c].o:me;
+el.innerHTML='<img src="'+portraitOf(o)+'" alt=""><div class="pname">'+o.n+'</div><div class="pstats">'+(lord[of]===O.indexOf(o)?'君主・':'')+F[of].n+'軍｜武 '+o.war+'・智 '+o.int+'・魅 '+(o.cha==null?'—':o.cha)+'<br>統兵 '+(o.tr==null?0:Math.floor(o.tr))+'｜忠誠 '+(o.loy==null?'—':Math.floor(o.loy))+'</div>'}
+function sysTab(id){['g1','g2','g3','g4'].forEach(g=>{const p=document.getElementById('sysP'+g);if(p)p.classList.toggle('on',g===id);const b=document.getElementById('sysT'+g);if(b)b.classList.toggle('on',g===id)})}
+function sysTabsInit(){const sys=document.getElementById('sys');if(!sys||!sys.children||!sys.appendChild||!document.createElement)return;
+const groups={g1:['saveGame','loadGame','loadAuto','toggleAuto','toMenu','undoTurn'],g2:['dipPanel','delegAll','autoplay','createOfficer'],g3:['toggleFilter','openChron','toggleSnd','simulate','openCheck','openHelp'],g4:['exportGame','openOfficers','openState','openParams']};
+const names={g1:'系統',g2:'行動',g3:'紀錄',g4:'編輯'};
+const bar=document.createElement('div');bar.id='sysTabs';const pages={};
+['g1','g2','g3','g4'].forEach(g=>{const b=document.createElement('button');b.id='sysT'+g;b.textContent=names[g];b.onclick=()=>sysTab(g);bar.appendChild(b);
+const p=document.createElement('div');p.id='sysP'+g;p.className='sysPage';pages[g]=p});
+const kids=Array.prototype.slice.call(sys.children);
+sys.appendChild(bar);['g1','g2','g3','g4'].forEach(g=>sys.appendChild(pages[g]));
+kids.forEach(k=>{const oc=(k.getAttribute&&k.getAttribute('onclick'))||'';let g='g1';
+for(const key in groups)if(groups[key].some(s=>oc.indexOf(s)>=0))g=key;
+if(k.id==='imp'||oc.indexOf("'imp'")>=0)g='g4';
+pages[g].appendChild(k)});
+sysTab('g1')}
 // ===== 觀戰演示（自動對戰・全程可看）=====
 let DEMO=false,demoTimer=null,demoSpeed=1500,demoPaused=false,demoMonths=0;
 function startDemo(){DEMO=true;const scEl=document.getElementById('sc'),dfEl=document.getElementById('df');
@@ -1186,5 +1271,5 @@ function openHelp(){showModal(`<h3>📖 玩法說明</h3><div style="max-width:5
 <b>Agent 接口：</b>開啟瀏覽器主控台（F12）使用 window.SGS——多個 Agent 可分別認領不同勢力（SGS.claim(勢力編號)），以 SGS.as(勢力).state()／actions()／act() 讀局勢與下令，SGS.advance() 推進月份；說明見 repo 的 AGENT_API.md。</div><br><button onclick="closeModal()">關閉</button>`)}
 (function(){try{const s=JSON.parse(ls.get('sgs_cfg')||'null');if(s){mergeCfg(CFG,s.cfg||{});(s.mul||[]).forEach((m,i)=>{if(SC[i]&&Array.isArray(m)&&m.length===3)SC[i].mul=m})}}catch(e){}
 try{const r=JSON.parse(ls.get('sgs_roster')||'null');if(Array.isArray(r)&&r.length>=3)ROSTER=r}catch(e){}})();
-autoOn=ls.get(SKEY)!=='0';updBtn();menu();
+autoOn=ls.get(SKEY)!=='0';updBtn();sysTabsInit();updCrest();menu();
 </script></body></html>
