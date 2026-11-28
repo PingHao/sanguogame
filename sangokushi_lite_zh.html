@@ -273,6 +273,8 @@ if((dp<0&&dq>0)||(dp>0&&dq<0)){const t=dp/(dp-dq);np.push([p[0]+(q[0]-p[0])*t,p[
 poly=np;if(!poly.length)break}
 return poly}
 const CITYIMG=[[338,224],[563,348],[640,409],[640,526]];
+function roadPath(a,b){const A=C[a],B=C[b],dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,tier=c=>c.pro>=80?3:c.pro>=55?2:c.pro>=30?1:0,ta=(64+tier(A)*11)/2-3,tb=(64+tier(B)*11)/2-3,x1=A.x+ux*ta,y1=A.y+uy*ta,x2=B.x-ux*tb,y2=B.y-uy*tb,bend=((a*7+b*13)%11-5)*1.7,mx=(x1+x2)/2-uy*bend,my=(y1+y2)/2+ux*bend;
+return 'M '+x1.toFixed(1)+' '+y1.toFixed(1)+' Q '+mx.toFixed(1)+' '+my.toFixed(1)+' '+x2.toFixed(1)+' '+y2.toFixed(1)}
 function cityArt(c,hi){const cx=c.x,cy=c.y,gy=cy+15,fc=F[c.o].c,t=c.pro>=80?3:c.pro>=55?2:c.pro>=30?1:0,dw=64+t*11,dh=dw*CITYIMG[t][1]/CITYIMG[t][0],ix=cx-dw/2,iy=gy-dh+7,topY=iy,apex=iy-4;
 let g='';
 g+='<ellipse cx="'+cx+'" cy="'+(gy+3)+'" rx="'+(dw/2+7)+'" ry="4.6" fill="#000" opacity=".30"/>';
@@ -312,7 +314,7 @@ let bords='',seenB={};
 cells.forEach((poly,i2)=>{const a=C[i2];for(let k=0;k<poly.length;k++){const p=poly[k],q=poly[(k+1)%poly.length],mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2,d1=Math.hypot(mx-a.x,my-a.y);let j2=-1,d2=1e9;C.forEach((c3,j3)=>{if(j3!==i2){const d=Math.hypot(mx-c3.x,my-c3.y);if(d<d2){d2=d;j2=j3}}});
 if(j2>=0&&Math.abs(d2-d1)<3&&C[j2].o!==a.o){const key=[p,q].map(pt=>Math.round(pt[0])+','+Math.round(pt[1])).sort().join('|');if(!seenB[key]){seenB[key]=1;bords+='<line x1="'+p[0].toFixed(1)+'" y1="'+p[1].toFixed(1)+'" x2="'+q[0].toFixed(1)+'" y2="'+q[1].toFixed(1)+'"/>'}}}});
 if(bords)h+='<g stroke="#1a1206" stroke-width="4" opacity=".38" stroke-linecap="round">'+bords+'</g><g stroke="#f5d98a" stroke-width="1.9" opacity=".9" stroke-linecap="round">'+bords+'</g>';
-E.forEach(([a,b])=>h+=`<line x1="${C[a].x}" y1="${C[a].y}" x2="${C[b].x}" y2="${C[b].y}" stroke="#000" stroke-width="5.4" opacity=".30" stroke-linecap="round"/><line x1="${C[a].x}" y1="${C[a].y}" x2="${C[b].x}" y2="${C[b].y}" stroke="#e8d194" stroke-width="2.2" opacity=".8" stroke-linecap="round"/>`);
+E.forEach(([a,b])=>{const d=roadPath(a,b);h+='<path d="'+d+'" fill="none" stroke="#7d6242" stroke-width="4.6" opacity=".38" stroke-linecap="round"/><path d="'+d+'" fill="none" stroke="#e3cd96" stroke-width="1.7" stroke-dasharray="6 5" opacity=".75" stroke-linecap="round"/>'});
 arrows.forEach(a=>h+=`<line class="arw" x1="${C[a.a].x}" y1="${C[a.a].y}" x2="${C[a.b].x}" y2="${C[a.b].y}" stroke="${a.c}" stroke-width="6" stroke-dasharray="8 6"/>`);
 const hi=pend?(pend.t==='go'||pend.t==='move'?C.filter(c=>c.o===me&&c.id!==pend.c).map(c=>c.id):C[pend.c].adj):[];
 C.forEach(c=>h+=cityArt(c,hi.includes(c.id)));
