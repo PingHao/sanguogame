@@ -174,6 +174,12 @@ body.f-lg #stand .stc{font-size:15px} body.f-xl #stand .stc{font-size:16.5px}
 body.f-lg #legend{font-size:14px} body.f-xl #legend{font-size:15.5px}
 body.f-lg #crest .sub{font-size:14px} body.f-xl #crest .sub{font-size:15.5px}
 body.f-lg #flash{font-size:28px} body.f-xl #flash{font-size:32px}
+
+/* ===== v20.4 城內武將改名單制：點名才展開指令卡，省空間 ===== */
+.offnames{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 8px}
+.onm{font-size:14.5px;padding:4px 12px;border-radius:999px}
+.onm.on{border-color:var(--gold);background:linear-gradient(180deg,#6b5320,#4a3812);color:#ffe9b0}
+.onm.done{opacity:.55}
 </style></head><body>
 <div id="left"><div id="top"><span id="date"></span><span id="hint" class="hint"></span><button onclick="endTurn()">結束回合 ▶</button><button id="sysTg" onclick="sysToggle()" style="background:linear-gradient(180deg,#5a4a28,#403418);color:var(--gold);font-size:12.5px;padding:6px 11px">⚙ 選單 ▲</button></div>
 <div id="sys"><button onclick="saveGame()">💾 存檔</button><button onclick="loadGame()">📂 讀檔</button><button onclick="loadAuto()">⏪ 自動存檔</button><button id="tg" onclick="toggleAuto()"></button><button onclick="if(!C||over||confirm('回到主選單？未存檔的進度將遺失。'))toMenu()">🏠 主選單</button><button onclick="undoTurn()">↩ 復原本回合</button><button onclick="dipPanel()">🕊 外交</button><button onclick="delegAll()">🗂 全部委任開/關</button><button onclick="autoplay()">🤖 託管</button><button onclick="createOfficer()">✨ 自創武將</button><button onclick="toggleFilter()">📜 戰報篩選</button><button onclick="openChron()">📖 史冊</button><button id="fnt" onclick="cycleFont()">🔤 字體：中</button><button id="sn" onclick="toggleSnd()"></button><button onclick="simulate(20,240)">🧪 模擬測試</button><button onclick="openCheck()">🔍 自檢</button><button onclick="openHelp()">📖 說明</button><button onclick="exportGame()">匯出</button><button onclick="document.getElementById('imp').click()">匯入</button><input type="file" id="imp" accept=".json" style="display:none" onchange="importGame(this)"><button class="ed" onclick="openOfficers()">🛠 武將編輯</button><button class="ed" onclick="openState()">🗺 存檔編輯</button><button class="ed" onclick="openParams()">⚙ 參數設定</button><span id="auto"></span></div>
@@ -240,7 +246,7 @@ const PRO=['天下大勢，分久必合，合久必分。<br>漢室傾頹，宦�
 const KEY='sgs_slot_',AKEY='sangokushi_lite_auto',SKEY='sangokushi_lite_autoflag';
 const CFG0=JSON.stringify(CFG),MUL0=JSON.stringify(SC.map(s=>s.mul));
 let ROSTER=ON.map(a=>a.slice());
-let C,O,me=-1,month,year,sel=null,pend=null,over=false,diff='normal',sc=0,D={},lord=[0,5,10],turn=0,wind=0,weather='晴',dipLeft=2,customUsed=false,turnStart=null,TR=null,quest=null,chron=[];
+let C,O,me=-1,month,year,sel=null,selOff=-1,pend=null,over=false,diff='normal',sc=0,D={},lord=[0,5,10],turn=0,wind=0,weather='晴',dipLeft=2,customUsed=false,turnStart=null,TR=null,quest=null,chron=[];
 let quiet=false,autoOn=true,sndOn=false,flash={},arrows=[],propAt={},autopilot=false;
 const R=Math.random,rnd=a=>a[Math.floor(R()*a.length)];
 const CMD={attack:'出征',rumor:'流言',fire:'火計',defect:'策反',discord:'二虎競食',move:'輸送',go:'移動武將',bolt:'落雷',hex:'妖言'};
@@ -477,6 +483,7 @@ let panelOpen=false,inMenu=true;
 function panelApply(){const el=document.getElementById('info');if(!el||!el.classList)return;const open=inMenu||(panelOpen&&sel!==null&&!!C);el.classList.toggle('shut',!open);const tab=document.getElementById('ptab');if(tab)tab.style.display=!open&&!inMenu&&sel!==null&&C?'block':'none'}
 function panelHide(){panelOpen=false;panelApply()}
 function panelOpenUp(){panelOpen=true;panelApply()}
+function pickOff(i){selOff=i;show()}
 function officerCard(o,c){const i=O.indexOf(o),d=o.acted||c.auto,B=(t,l)=>`<button ${d?'disabled':''} onclick="cmd(${i},'${t}')">${l}</button>`;
 return `<div class="off ${o.acted?'done':''}"><img src="${portraitOf(o)}" style="width:42px;height:42px;object-fit:cover;border-radius:8px;vertical-align:-13px;margin-right:6px;border:1px solid #c9a86a"><b>${o.n}${isLord(o)?'👑':''}</b>${o.tr?`〔${o.tr}〕`:''}${itemOf(i)?`　🏺${itemOf(i)}`:''}　武${o.war} 智${o.int} 政${o.pol}　${ageOf(o)}歲${o.amb>=60?`　野心 ${o.amb}`:''}　忠誠 <span style="color:${o.loy<40?'#f66':'#cfc'}">${o.loy|0}</span><br>
 ${B('farm','開墾')}${B('com','商業')}${B('patrol','巡察')}${B('train','訓練')}${B('draft','徵兵')}${B('search','探索')}${B('recruit','登用')}<br>
@@ -499,7 +506,9 @@ const myPris=O.filter(x=>x.cap!==undefined&&x.cap!==me&&x.o===me&&!x.dead);
 if(myPris.length)h+=`<br>⛓ 我方被俘：${myPris.map(x=>`${x.n}（囚於${C[x.c].n}）`).join('、')}`;
 const pool=TR?Object.keys(TR).filter(n=>TR[n].f===me&&TR[n].h===-1):[];if(pool.length)h+=`<br>🏺 未配戴寶物：${pool.map(n=>`${n}（${itemDesc(n)}）`).join('、')}`;h+='<hr>';
 const L=offs(sel,me);if(!L.length)h+='此城目前沒有武將，請用任一武將的「移動」從我方城池調派（路程越遠，耗時越多月）。';
-L.forEach(o=>{h+=officerCard(o,c)});
+else{if(!L.some(o=>O.indexOf(o)===selOff)){const ld=L.find(o=>isLord(o));selOff=O.indexOf(ld||L[0])}
+h+='<div class="offnames">'+L.map(o=>{const i=O.indexOf(o);return '<button class="onm'+(i===selOff?' on':'')+(o.acted?' done':'')+'" onclick="pickOff('+i+')">'+o.n+(isLord(o)?'👑':'')+(o.acted?'・已令':'')+'</button>'}).join('')+'</div>';
+h+=officerCard(O[selOff],c)}
 el.innerHTML=h}
 function pay(c,g){if(c.gold<g){log('金不足，需要 '+g+'。');return false}c.gold-=g;return true}
 function done(o,m){o.acted=true;gainXP(o,6);log(m);sfx('ok');autoSave()}
