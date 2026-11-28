@@ -64,7 +64,13 @@ hr{border:0;border-top:1px solid var(--line)}
 @keyframes emberUp{to{transform:translateY(-105vh) translateX(30px);opacity:0}}
 @media(max-width:850px){#cine .ct{font-size:34px;letter-spacing:6px}#cine .cs{font-size:15px}}
 .rain{animation:rainA 1.1s linear infinite}@keyframes rainA{0%{transform:translateY(-14px);opacity:0}25%{opacity:.55}100%{transform:translateY(16px);opacity:0}}
-.snow{animation:snowA 3.4s linear infinite}@keyframes snowA{0%{transform:translate(0,-10px);opacity:0}20%{opacity:.85}100%{transform:translate(-9px,20px);opacity:0}}
+.snow{animation:snowA 3.4s linear infinite}
+@keyframes selPulse{0%,100%{opacity:1}50%{opacity:.35}}
+.selring{animation:selPulse 1.5s ease-in-out infinite}
+@keyframes hitA{0%{opacity:.5}100%{opacity:0}}
+.hitov{animation:hitA .7s ease-out forwards}
+@keyframes rise{0%{transform:translateY(2px);opacity:.55}100%{transform:translateY(-8px);opacity:0}}
+.smk{animation:rise 2.6s ease-in infinite}@keyframes snowA{0%{transform:translate(0,-10px);opacity:0}20%{opacity:.85}100%{transform:translate(-9px,20px);opacity:0}}
 @media(max-width:850px){.bt{font-size:31px;letter-spacing:3px}.bs{font-size:14px}
 body{flex-direction:column;height:auto;min-height:100dvh}
 #top{position:sticky;top:0;z-index:5}#date{font-size:15px}
@@ -259,23 +265,65 @@ O=ROSTER.map(mkO);fixOfficers();ensureLords();TR=freshTR();quest=null;chron=[];
 TREASURES.forEach(tr=>{if(!tr.hero)return;const x=O.find(y=>y.n===tr.hero&&!y.dead);if(x)giveItem(tr.n,x)})}
 const SEASON=['冬','春','春','春','夏','夏','夏','秋','秋','秋','冬','冬'];
 const SEAGRAD={'春':'radial-gradient(420px 300px at 55% 40%,#49663f,#2e4630 75%)','夏':'radial-gradient(420px 300px at 55% 40%,#3d5c33,#22351d 75%)','秋':'radial-gradient(420px 300px at 55% 40%,#5f5230,#38301d 75%)','冬':'radial-gradient(420px 300px at 55% 40%,#5d6d75,#333f45 75%)'};
+function cityArt(c,hi){const cx=c.x,cy=c.y,gy=cy+15,fc=F[c.o].c,t=c.pro>=80?3:c.pro>=55?2:c.pro>=30?1:0,w=16+t*3,wallH=11+t*1.5,wallTop=gy-wallH,kw=9+t*2,keepTop=wallTop-(13+t*4),roofH=5+t*1.2,winter=SEASON[month-1]==='冬';let g='';
+g+='<ellipse cx="'+cx+'" cy="'+(gy+1)+'" rx="'+(w+11)+'" ry="3.5" fill="#000" opacity=".25"/>';
+g+='<ellipse cx="'+cx+'" cy="'+gy+'" rx="'+(w+6)+'" ry="4" fill="none" stroke="'+fc+'" stroke-width="2" opacity=".45"/>';
+const houses=Math.min(4,Math.floor(c.pro/24));
+for(let k=0;k<houses;k++){const hx=cx+(k%2?1:-1)*(w+8+Math.floor(k/2)*10);g+='<rect x="'+(hx-4)+'" y="'+(gy-6)+'" width="8" height="6" fill="#a08b62" stroke="#5d4c33" stroke-width=".6"/><polygon points="'+(hx-5)+','+(gy-6)+' '+(hx+5)+','+(gy-6)+' '+hx+','+(gy-10)+'" fill="#6e5136"/>'}
+const tents=Math.min(3,Math.floor(c.troops/3200));
+for(let k=0;k<tents;k++){const tx=cx-w+3+k*10;g+='<polygon points="'+tx+','+gy+' '+(tx+7)+','+gy+' '+(tx+3.5)+','+(gy-5.5)+'" fill="#5c6650" stroke="#39412f" stroke-width=".6"/>'}
+const wallF=t===0?'#8a6f4d':'#98927f',keepF=t===0?'#77572f':'#7e7767';
+g+='<rect x="'+(cx-w)+'" y="'+wallTop+'" width="'+(w*2)+'" height="'+wallH+'" fill="'+wallF+'" stroke="#57503f" stroke-width="1"/>';
+if(t>=1){const n=Math.max(1,Math.floor(w/4.5));for(let k=0;k<=n;k++){const bx=cx-w+2+k*((w*2-7)/n);g+='<rect x="'+bx+'" y="'+(wallTop-3)+'" width="3.4" height="3" fill="'+wallF+'" stroke="#57503f" stroke-width=".5"/>'}
+g+='<rect x="'+(cx-w-2)+'" y="'+(wallTop-6)+'" width="6" height="'+(wallH+6)+'" fill="'+keepF+'" stroke="#57503f" stroke-width=".8"/><rect x="'+(cx+w-4)+'" y="'+(wallTop-6)+'" width="6" height="'+(wallH+6)+'" fill="'+keepF+'" stroke="#57503f" stroke-width=".8"/>';
+g+='<polygon points="'+(cx-w-3.5)+','+(wallTop-6)+' '+(cx-w+3.5)+','+(wallTop-6)+' '+(cx-w)+','+(wallTop-10.5)+'" fill="'+fc+'"/><polygon points="'+(cx+w-3.5)+','+(wallTop-6)+' '+(cx+w+3.5)+','+(wallTop-6)+' '+(cx+w)+','+(wallTop-10.5)+'" fill="'+fc+'"/>'}
+g+='<path d="M '+(cx-3.5)+' '+gy+' L '+(cx-3.5)+' '+(gy-4)+' Q '+cx+' '+(gy-8.5)+' '+(cx+3.5)+' '+(gy-4)+' L '+(cx+3.5)+' '+gy+' Z" fill="#241a10"/>';
+g+='<rect x="'+(cx-kw)+'" y="'+keepTop+'" width="'+(kw*2)+'" height="'+(wallTop-keepTop+2)+'" fill="'+keepF+'" stroke="#57503f"/>';
+g+='<rect x="'+(cx-1.6)+'" y="'+(keepTop+5)+'" width="3.2" height="4.4" fill="#ffd36b" opacity=".85"/>';
+g+='<polygon points="'+(cx-kw-3)+','+keepTop+' '+(cx+kw+3)+','+keepTop+' '+(cx+kw-1)+','+(keepTop-roofH)+' '+(cx-kw+1)+','+(keepTop-roofH)+'" fill="'+fc+'" stroke="rgba(0,0,0,.4)"/>';
+if(winter)g+='<polygon points="'+(cx-kw-1)+','+(keepTop-.6)+' '+(cx+kw+1)+','+(keepTop-.6)+' '+(cx+kw-2)+','+(keepTop-roofH+.8)+' '+(cx-kw+2)+','+(keepTop-roofH+.8)+'" fill="#fff" opacity=".6"/>';
+let topY=keepTop-roofH;
+if(t>=2){const kw2=kw*.62,top2=keepTop-roofH-6;g+='<rect x="'+(cx-kw2)+'" y="'+top2+'" width="'+(kw2*2)+'" height="'+(keepTop-roofH-top2+1)+'" fill="'+keepF+'" stroke="#57503f"/><polygon points="'+(cx-kw2-2.5)+','+top2+' '+(cx+kw2+2.5)+','+top2+' '+(cx+kw2-.8)+','+(top2-roofH*.85)+' '+(cx-kw2+.8)+','+(top2-roofH*.85)+'" fill="'+fc+'" stroke="rgba(0,0,0,.4)"/>';topY=top2-roofH*.85}
+if(t===3)g+='<circle cx="'+cx+'" cy="'+(topY-1.5)+'" r="1.9" fill="#ffd36b" stroke="#7a5c00" stroke-width=".6"/>';
+g+='<line x1="'+cx+'" y1="'+topY+'" x2="'+cx+'" y2="'+(topY-7)+'" stroke="#3a2c17" stroke-width="1.2"/><polygon points="'+cx+','+(topY-7)+' '+(cx+8)+','+(topY-4.6)+' '+cx+','+(topY-2.2)+'" fill="'+fc+'" stroke="rgba(0,0,0,.35)" stroke-width=".5"/>';
+const apex=topY-7;
+if(O.some(x=>x.c===c.id&&isLord(x)&&!x.dead&&!x.mv))g+='<path d="M '+(cx-kw-7)+' '+(keepTop-1)+' l4 4 l-4 4 l-4 -4 Z" fill="#ffd36b" stroke="#7a5c00" stroke-width=".7"/>';
+const ash=c.ash!==undefined&&turn-c.ash<=1,unrest=c.order<35;
+if(ash){for(let k=0;k<3;k++)g+='<circle class="smk" style="animation-delay:'+(k*.7)+'s" cx="'+(cx-4+k*4.5)+'" cy="'+(topY-4-k*2)+'" r="'+(3+k)+'" fill="#8a8074" opacity=".65"/>';
+g+='<circle cx="'+(cx-2)+'" cy="'+(wallTop-2)+'" r="1.4" fill="#ff9a3c"/><circle cx="'+(cx+3)+'" cy="'+(wallTop-4)+'" r="1.1" fill="#ff7733"/>'}
+else if(unrest){for(let k=0;k<2;k++)g+='<circle class="smk" style="animation-delay:'+(k*.9)+'s" cx="'+(cx-3+k*6)+'" cy="'+(topY-4-k*2)+'" r="'+(2.6+k)+'" fill="#cfd4d8" opacity=".4"/>'}
+const ry=(gy-apex)/2+7,cyE=(gy+apex)/2;
+if(c.order<30)g+='<ellipse cx="'+cx+'" cy="'+cyE+'" rx="'+(w+10)+'" ry="'+ry+'" fill="none" stroke="#ff3030" stroke-width="2.5" stroke-dasharray="4 3"/>';
+if(hi)g+='<ellipse cx="'+cx+'" cy="'+cyE+'" rx="'+(w+13)+'" ry="'+(ry+3)+'" fill="none" stroke="#ffd36b" stroke-width="3" stroke-dasharray="5 4"/>';
+if(flash[c.id])g+='<ellipse cx="'+cx+'" cy="'+cyE+'" rx="'+(w+10)+'" ry="'+ry+'" fill="#ff2020" class="hitov"/>';
+if(sel===c.id)g+='<ellipse cx="'+cx+'" cy="'+cyE+'" rx="'+(w+10)+'" ry="'+ry+'" fill="none" stroke="#ffd36b" stroke-width="2.5" class="selring"/>';
+g+='<circle cx="'+(cx-w-8)+'" cy="'+(cy-30)+'" r="8" fill="#000" opacity=".5"/><text x="'+(cx-w-8)+'" y="'+(cy-26.5)+'" fill="#ffe9a0" font-size="10" text-anchor="middle">'+c.terr[0]+'</text>';
+const pw=c.n.length*14+14;
+g+='<rect x="'+(cx-pw/2)+'" y="'+(gy+3)+'" width="'+pw+'" height="15" rx="4" fill="rgba(16,12,6,.88)" stroke="'+fc+'" stroke-width="1.2"/><text x="'+cx+'" y="'+(gy+14.5)+'" fill="#ffe9b0" font-size="12" font-weight="bold" text-anchor="middle">'+c.n+'</text>';
+g+='<text x="'+cx+'" y="'+(c.y>380?apex-17:gy+31)+'" fill="#ffe9b0" font-size="10.5" text-anchor="middle" style="paint-order:stroke" stroke="#000" stroke-width="3" stroke-opacity=".55">兵'+(c.troops|0)+' 將'+offs(c.id,c.o).length+(c.auto?' 委':'')+'</text>';
+if(c.o===me){const idleN=offs(c.id,me).filter(x=>!x.acted).length,freeN=O.filter(x=>x.o<0&&x.found&&x.c===c.id&&!x.dead).length,inN=O.filter(x=>x.mv&&x.mv.to===c.id).length;const parts=[];if(idleN)parts.push('未令'+idleN);if(freeN)parts.push('野'+freeN);if(inN)parts.push('將至'+inN);if(parts.length)g+='<text x="'+cx+'" y="'+(c.y>380?apex-5:gy+44)+'" fill="#ffd36b" font-size="10" font-weight="bold" text-anchor="middle" style="paint-order:stroke" stroke="#000" stroke-width="3" stroke-opacity=".6">'+parts.join(' ')+'</text>'}
+return '<g class="c" data-t="'+t+'" onclick="clickCity('+c.id+')">'+g+'</g>'}
 function draw(){if(quiet||!C)return;const s=document.getElementById('map');s.style.background=SEAGRAD[SEASON[month-1]];let h='';
 const TERRC={'平原':'#9aa75e','山地':'#a8843f','水域':'#4f86ad','關隘':'#c09a4a'};
 C.forEach(c=>h+=`<circle cx="${c.x}" cy="${c.y}" r="47" fill="${TERRC[c.terr]}" opacity=".13"/>`);
+h+='<path d="M-8,84 C80,70 150,86 196,102 C260,124 330,84 508,96" fill="none" stroke="#3f6f8f" stroke-width="11" opacity=".30" stroke-linecap="round"/>';
+h+='<path d="M-8,318 C60,300 150,268 238,258 C300,250 318,300 332,338 C348,378 396,300 428,222 C440,192 470,168 508,158" fill="none" stroke="#3f6f8f" stroke-width="13" opacity=".36" stroke-linecap="round"/><path d="M-8,318 C60,300 150,268 238,258 C300,250 318,300 332,338 C348,378 396,300 428,222 C440,192 470,168 508,158" fill="none" stroke="#7fa8c0" stroke-width="3.5" opacity=".28" stroke-linecap="round"/>';
+C.filter(c=>c.terr==='山地').forEach(c=>{[[-40,-4,15],[-30,12,11],[-48,14,9],[-26,-14,8]].forEach(([dx,dy,sz])=>{h+='<polygon points="'+(c.x+dx)+','+(c.y+dy)+' '+(c.x+dx+sz)+','+(c.y+dy)+' '+(c.x+dx+sz/2)+','+(c.y+dy-sz*.8)+'" fill="#6b624f" stroke="#494233" stroke-width=".7" opacity=".9"/>'})});
+let sd=11;const srnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+for(let k=0;k<42;k++){const x=8+srnd()*484,y=14+srnd()*414;if(x<112&&y<68)continue;if(C.some(c=>Math.abs(c.x-x)<48&&Math.abs(c.y-y)<42))continue;
+if(srnd()<.22)h+='<circle cx="'+x+'" cy="'+y+'" r="2.4" fill="#8b8578" opacity=".7"/>';else h+='<polygon points="'+(x-4)+','+y+' '+(x+4)+','+y+' '+x+','+(y-8)+'" fill="#46603a" opacity=".8"/><polygon points="'+(x-3)+','+(y-5)+' '+(x+3)+','+(y-5)+' '+x+','+(y-11)+'" fill="#46603a" opacity=".8"/>'}
 E.forEach(([a,b])=>h+=`<line x1="${C[a].x}" y1="${C[a].y}" x2="${C[b].x}" y2="${C[b].y}" stroke="#000" stroke-width="6" opacity=".22" stroke-linecap="round"/><line x1="${C[a].x}" y1="${C[a].y}" x2="${C[b].x}" y2="${C[b].y}" stroke="#c9b078" stroke-width="2.5" opacity=".85" stroke-linecap="round"/>`);
 arrows.forEach(a=>h+=`<line class="arw" x1="${C[a.a].x}" y1="${C[a.a].y}" x2="${C[a.b].x}" y2="${C[a.b].y}" stroke="${a.c}" stroke-width="6" stroke-dasharray="8 6"/>`);
 const hi=pend?(pend.t==='go'||pend.t==='move'?C.filter(c=>c.o===me&&c.id!==pend.c).map(c=>c.id):C[pend.c].adj):[];
-C.forEach(c=>{const low=c.order<30;
-h+=`<g class="c" onclick="clickCity(${c.id})"><circle cx="${c.x}" cy="${c.y}" r="27" fill="none" stroke="${F[c.o].c}" stroke-width="2" opacity=".5"/><circle cx="${c.x}" cy="${c.y}" r="23" fill="${F[c.o].c}" class="city ${sel===c.id?'sel':''} ${flash[c.id]?'hit':''}" stroke="${low?'#ff3030':'#0d0a06'}" stroke-width="${low?3:2}" ${low?'stroke-dasharray="4 3"':''}/><circle cx="${c.x}" cy="${c.y}" r="18.5" fill="none" stroke="#fff" stroke-width="1" opacity=".22"/>`
-+(hi.includes(c.id)?`<circle cx="${c.x}" cy="${c.y}" r="31" fill="none" stroke="#ffd36b" stroke-width="3" stroke-dasharray="5 4"/>`:'')
-+`<text x="${c.x}" y="${c.y+5}" fill="#fff" font-size="14" font-weight="bold" text-anchor="middle" style="paint-order:stroke" stroke="#000" stroke-width="3" stroke-opacity=".45">${c.n}</text><circle cx="${c.x-25}" cy="${c.y-25}" r="8.5" fill="#000" opacity=".5"/><text x="${c.x-25}" y="${c.y-21.5}" fill="#ffe9a0" font-size="10" text-anchor="middle">${c.terr[0]}</text><text x="${c.x}" y="${c.y+40}" fill="#ffe9b0" font-size="10.5" text-anchor="middle" style="paint-order:stroke" stroke="#000" stroke-width="3" stroke-opacity=".55">兵${c.troops|0} 將${offs(c.id,c.o).length}${c.auto?' 委':''}</text>${(()=>{if(c.o!==me)return'';const idleN=offs(c.id,me).filter(x=>!x.acted).length,freeN=O.filter(x=>x.o<0&&x.found&&x.c===c.id&&!x.dead).length,inN=O.filter(x=>x.mv&&x.mv.to===c.id).length;const parts=[];if(idleN)parts.push('未令'+idleN);if(freeN)parts.push('野'+freeN);if(inN)parts.push('將至'+inN);return parts.length?'<text x="'+c.x+'" y="'+(c.y>380?c.y-48:c.y+53)+'" fill="#ffd36b" font-size="10" font-weight="bold" text-anchor="middle" style="paint-order:stroke" stroke="#000" stroke-width="3" stroke-opacity=".6">'+parts.join(' ')+'</text>':''})()}</g>`});
+C.forEach(c=>h+=cityArt(c,hi.includes(c.id)));
 h+=`<rect x="4" y="4" width="98" height="56" rx="7" fill="#000" opacity=".42"/>`;
 F.forEach((f,i)=>h+=`<rect x="10" y="${11+i*16}" width="10" height="10" rx="2" fill="${f.c}"/><text x="26" y="${20+i*16}" fill="#fff" font-size="11" style="paint-order:stroke" stroke="#000" stroke-width="2" stroke-opacity=".5">${f.n}　${C.filter(c=>c.o===i).length}城${i===me?'（你）':''}</text>`);
-h+=`<text x="492" y="440" fill="#f88" font-size="10" text-anchor="end">紅色虛線圈＝民心過低　「委」＝已委任內政　「未令」＝尚可下令武將數　「野」＝已發現在野人才</text>`;
+h+=`<text x="492" y="440" fill="#f88" font-size="10" text-anchor="end">城貌隨繁榮　煙＝民心不穩／戰火　紅圈＝民心過低　委＝委任　未令＝可下令　野＝在野人才</text>`;
 if(weather==='雨'&&wind===0){for(let i=0;i<16;i++){const x=(i*67+turn*13)%500,y=(i*41+20)%430;h+=`<line class="rain" style="animation-delay:${(i%8)*.18}s" x1="${x}" y1="${y}" x2="${x-6}" y2="${y+16}" stroke="#bcd8ff" stroke-width="1.6" opacity=".5"/>`}}
 if(SEASON[month-1]==='冬'){for(let i=0;i<18;i++){const x=(i*53+turn*7)%500,y=(i*29+10)%430;h+=`<circle class="snow" style="animation-delay:${(i%9)*.35}s" cx="${x}" cy="${y}" r="2.2" fill="#fff" opacity=".8"/>`}}
 s.innerHTML=h;document.getElementById('date').textContent=`${year}年${month}月（${SEASON[month-1]}）　天氣：${wind>0?'東風':weather}　外交次數：${dipLeft}`+(quest?`　📜 詔令：${quest.txt}（剩 ${Math.max(0,quest.dl-turn)} 月，賞 ${quest.reward} 金）`:'');
 document.getElementById('hint').textContent=pend?((pend.t==='go'||pend.t==='move')?'請點選任一我方城池（':'請點選相鄰城池（')+CMD[pend.t]+'）':''}
+
 function clickCity(i){if(!C)return;
 if(pend){const p=pend;pend=null;const far=p.t==='go'||p.t==='move';if(!far&&!C[p.c].adj.includes(i)){log('目標必須是相鄰城池。');draw();return}doTarget(p,i);draw();show();return}
 sel=i;panelOpen=true;sfx('click');draw();show()}
@@ -398,7 +446,7 @@ function fire(o,to){const di=Math.max(0,...offs(to.id,to.o).map(x=>x.int));const
 const p=.3+(o.int-di)/150+(wx==='風'?.3:0)-(wx==='雨'?.4:0)+(o.tr==='火攻'?.15:0);
 if(R()<p){const loss=Math.floor(to.troops*(.15+R()*.15+(wx==='風'?.1:0)));to.troops-=loss;to.food*=.8;return `火計成功！${to.n}損兵 ${loss}，糧草被焚。`}return `火計被識破${wx==='雨'?'（雨天不利）':''}。`}
 function launch(o,from,to,n,unit,pre=0,party=null){if(pre===1)from.gold-=CFG.cost.fire;if(pre===2)from.gold-=CFG.cost.ambush;
-from.food-=n/3;from.troops-=n;const P=party||[o];P.forEach(x=>x.acted=true);fl([from.id,to.id],from.id,to.id,F[o.o].c);battle(o,from,to,n,unit,pre,P)}
+from.food-=n/3;from.troops-=n;const P=party||[o];P.forEach(x=>x.acted=true);fl([from.id,to.id],from.id,to.id,F[o.o].c);to.ash=turn;battle(o,from,to,n,unit,pre,P)}
 function kill(x){const i=O.indexOf(x),f0=x.o,wasLord=lord[f0]===i;dropItem(x);
 if(DEATH[x.n]){log(`💬 ${x.n}：「${DEATH[x.n]}」`,true);chronicle(`${x.n}陣亡，遺言：『${DEATH[x.n]}』`)}else if(wasLord&&f0>=0)chronicle(`${F[f0].n}君主${x.n}陣亡。`);
 x.dead=true;x.c=-1;x.o=-2;if(wasLord)lordLost(f0)}
