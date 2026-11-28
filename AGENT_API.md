@@ -189,3 +189,11 @@ with sync_playwright() as p:
 - **每個劇本自帶地圖**：城池數量、位置、道路與武將初始佈局都由劇本決定。0/1/2 是經典 10 城地圖；3 是 12 城（多襄陽、壽春），武將佈局也不同（例：曹操駐長安、劉備在成都、周瑜已逝不登場、魯肅守柴桑）。
 - **城池 id 是劇本相對的**：id 是該劇本城池清單的序號——經典劇本 id5=成都，211 的 id5=漢中。跨局不要沿用上一局的 id；每局先讀 `state()` / `text()` 對照城名。
 - `state.cities` 的長度即本局城數；勝利條件是佔領全部城池（數量隨劇本而變）。`SGS.version` 與 state 的 `version` 欄位自 v25 起為 `'25'`。
+
+## 立志模式（v26，太閣式個人養成）
+
+- 主選單「🎴 立志模式」（`persSetup()`）選一名非君主武將扮演本人：世界照常由 AI 運轉（me=-1），主角每月可行動一次，完成出仕→立功→升官→自立的攀升線。
+- `state.pers`：主角狀態 `{who, name, faction, rank, merit（功績）, fame（名聲）, gold（個人金）, skills{wu/zhi/zheng/bian:{lv,xp}}, bond{武將序號:親密}, acted, mission}`；非立志局為 `null`。
+- `act({type:'pers', ...})`：`act:'train', skill:'wu'|'zhi'|'zheng'|'bian'` 修行；`act:'visit', officer, gift` 拜訪同城武將；`act:'move', city` 移動；`act:'serve'` 出仕（須身在該勢力城池）；`act:'resign'` 辭官；`act:'mgen'` 請領主命；`act:'mexec'` 執行主命（須抵達地點）；`act:'rise'` 自立（名聲≥50、3 位親密≥60 同城追隨者、軍資 300 金）；`act:'advance'` 結束本月（世界推進＋月俸/晉升/事件結算）。
+- 自立成功後 `PERS` 結束：主角成為勢力 3 的君主、`me=3`、操控轉為 human，遊戲回到一般爭霸模式。
+- 存檔含 `PERS`；讀檔校驗的城數改按劇本（12 城劇本的存檔可正常讀取）；`SGS.load` 接受 JSON 字串或物件（v26 修復了舊版雙重解析的問題）。
