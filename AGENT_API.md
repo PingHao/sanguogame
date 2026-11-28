@@ -11,7 +11,7 @@
   - `ai` — 內建 AI（預設的非人類勢力）；
   - `agent` — 被 `SGS.claim(f)` 認領的勢力，由外部 Agent 下令。
 - **回合流程**：一個月內，各 Agent 透過 `act()` 自由下令（順序不限）；全部下完後呼叫 `SGS.advance()` 結算月份——`ai` 勢力由內建 AI 行動、`agent` 勢力只執行已下達的指令、`human` 勢力等待人類在畫面操作。
-- **逐月確認（預設開啟）**：`advance()` 不會直接結算，而是送出請求並在頁面頂部彈出確認條，人類點「▶ 進入下一月」才真正進入下一月，回傳 `{pending:true}` 表示正在等確認。人類也可以在確認條上一鍵「不再逐月確認」。程式端：`SGS.gate(false)` 關閉、`SGS.gate(true)` 恢復、`SGS.pending()` 查詢、`SGS.approve()` 代替點擊確認。
+- **逐月確認（預設關閉，可選）**：預設 `advance()` 立即結算，Agent 全速連打。想逐月盯著看時，`SGS.gate(true)` 開啟閘門：此後 `advance()` 只送出請求並在頁面頂部彈出確認條，人類點「▶ 進入下一月」才結算，回傳 `{pending:true}` 表示正在等確認；`SGS.pending()` 查詢、`SGS.approve()` 代替點擊確認、`SGS.gate(false)` 隨時關閉（並釋放待確認的月份）。
 
 ## 純文字接入（推薦）：文字橋
 
@@ -30,7 +30,7 @@ curl 'http://127.0.0.1:8753/actions?f=0'                # 合法動作（JSON）
 curl -X POST 'http://127.0.0.1:8753/act?f=0' -H 'Content-Type: application/json' \
      -d '{"type":"cmd","officer":0,"cmd":"farm"}'       # 下令 → 回 ok/戰報/新局勢文字
 curl -X POST 'http://127.0.0.1:8753/cmd' -H 'Content-Type: application/json' \
-     -d '{"cmd":"advance"}'                             # 請求進入下一月（預設等你在頁面確認）
+     -d '{"cmd":"advance"}'                             # 進入下一月（立即結算）
 curl -X POST 'http://127.0.0.1:8753/cmd' -H 'Content-Type: application/json' \
      -d '{"cmd":"claim","f":2}'                         # 認領勢力
 ```
@@ -76,7 +76,7 @@ SGS.advance();               // 請求進入下一月（預設等人類確認）
 | `SGS.as(f)` | 回傳勢力專屬介面 `{state(), actions(), act(a), inbox()}` |
 | `SGS.actions(f)` | 該勢力本月全部合法動作 |
 | `SGS.act(f, a)` | 以勢力 `f` 執行作 `a` |
-| `SGS.advance()` | 結算一個月（受逐月確認閘門控管） |
+| `SGS.advance()` | 結算一個月（立即執行；逐月確認閘門開啟時改為等人類確認） |
 | `SGS.approve()` / `SGS.pending()` / `SGS.gate(on?)` | 確認推進 / 查詢待確認 / 開關閘門 |
 | `SGS.raw()` / `SGS.load(json)` | 完整存檔快照 / 載入快照 |
 | `SGS.demo.start()` / `SGS.demo.stop()` | 觀戰演示（內建 AI 對戰）開/關 |
@@ -151,7 +151,7 @@ from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     page = p.chromium.launch().new_page()
     page.goto('file:///path/to/sangokushi_lite_zh.html')
-    page.evaluate("SGS.start(1, 0, 'normal'); SGS.claim(0); SGS.claim(2); SGS.gate(false)")
+    page.evaluate("SGS.start(1, 0, 'normal'); SGS.claim(0); SGS.claim(2)")
     agents = {0: my_llm_agent, 2: my_rule_agent}   # 各自的決策函數
     while not page.evaluate("SGS.state().over"):
         for f, agent in agents.items():
@@ -161,7 +161,7 @@ with sync_playwright() as p:
         page.evaluate("SGS.advance()")
 ```
 
-若想邊看邊玩，把 `SGS.gate(false)` 去掉：每個月都會停下來等你在頁面點「進入下一月」，你也可以隨時點開城池、武將卡查看局勢。
+若想邊看邊玩，改呼叫 `SGS.gate(true)`：每個月都會停下來等你在頁面點「進入下一月」，你也可以隨時點開城池、武將卡查看局勢。
 
 ## 限制與備註
 

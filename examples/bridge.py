@@ -21,7 +21,7 @@ Agent 端（curl 範例）：
          -d '{"type":"cmd","officer":0,"cmd":"farm"}'    # 下令，回結果＋新局勢文字
     curl -X POST 'http://127.0.0.1:8753/cmd' \
          -H 'Content-Type: application/json' \
-         -d '{"cmd":"advance"}'                          # 請求進入下一月（預設等玩家在頁面確認）
+         -d '{"cmd":"advance"}'                          # 進入下一月（立即結算；頁面開了逐月確認才需等待確認）
     curl -X POST 'http://127.0.0.1:8753/cmd' \
          -H 'Content-Type: application/json' \
          -d '{"cmd":"claim","f":2}'                      # 把吳認領給 Agent
@@ -34,16 +34,18 @@ from urllib.parse import urlparse, parse_qs
 
 HOST, PORT = "127.0.0.1", 8753
 _lock = threading.Lock()
+_cond = threading.Condition()
 _pending = []          # 待頁面取走的指令
 _waiters = {}          # id -> (Event, holder dict)
 _next_id = [1]
 _last_poll = [0.0]
+_poll_waiting = [0]    # 正在長輪詢等待的頁面請求數
 
 HELP = __doc__
 
 
 def enqueue(cmd):
-    with _lock:
+    with _cond:
         cid = _next_id[0]
         _next_id[0] += 1
         cmd = dict(cmd, id=cid)
@@ -51,12 +53,13 @@ def enqueue(cmd):
         holder = {}
         _waiters[cid] = (ev, holder)
         _pending.append(cmd)
+        _cond.notify_all()
     return cid, ev, holder
 
 
 def call_page(cmd, timeout=30):
     """把指令交給遊戲頁面並等結果。回 (status, payload)。"""
-    if time.time() - _last_poll[0] > 6:
+    if _poll_waiting[0] == 0 and time.time() - _last_poll[0] > 6:
         return 503, {"ok": False, "error": "遊戲頁面未連接：請在遊戲頁面主控台執行 SGS.bridge('http://127.0.0.1:8753')"}
     cid, ev, holder = enqueue(cmd)
     if not ev.wait(timeout):
@@ -92,11 +95,18 @@ class H(BaseHTTPRequestHandler):
         q = parse_qs(u.query)
         if u.path == "/":
             return self._send(200, HELP, "text/plain")
-        if u.path == "/poll":  # 遊戲頁面取令
+        if u.path == "/poll":  # 遊戲頁面長輪詢取令：有令即返，無令最多等 25 秒
             _last_poll[0] = time.time()
-            with _lock:
-                cmds = _pending[:]
-                _pending.clear()
+            _poll_waiting[0] += 1
+            try:
+                with _cond:
+                    if not _pending:
+                        _cond.wait(timeout=25)
+                    cmds = _pending[:]
+                    _pending.clear()
+            finally:
+                _poll_waiting[0] -= 1
+                _last_poll[0] = time.time()
             return self._send(200, cmds)
         if u.path == "/state":
             f = int(q.get("f", ["1"])[0])
@@ -122,7 +132,7 @@ class H(BaseHTTPRequestHandler):
         except Exception:
             return self._send(400, {"ok": False, "error": "請求本文不是 JSON"})
         if u.path == "/result":  # 遊戲頁面回報結果
-            with _lock:
+            with _cond:
                 w = _waiters.pop(body.get("id"), None)
             if w:
                 ev, holder = w

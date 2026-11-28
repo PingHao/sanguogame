@@ -2,14 +2,14 @@
 # -*- coding: utf-8 -*-
 """
 即時觀戰範例：開一個看得見的瀏覽器視窗，兩個簡易規則 Agent 分別操控魏、吳，
-蜀留給你在視窗裡自己玩（或純觀戰）。每個月 Agent 下完令後會停下來，
-等你在頁面頂部點「▶ 進入下一月」才繼續——節奏由你掌控。
+蜀留給你在視窗裡自己玩（或純觀戰）。預設全速連打；想逐月盯著看，
+把 GATE_KEEP 改成 True，Agent 每個月會停下來等你在頁面點「▶ 進入下一月」。
 
 用法：
     pip install playwright && playwright install chromium
     python3 examples/watch_agents.py
 
-想讓 Agent 自行推進（不等你確認）：把下面 GATE_KEEP 改成 False。
+想逐月確認（每個月停下來等你點確認）：把下面 GATE_KEEP 改成 True。
 想換劇本/相機勢力：改 START = (勢力, 劇本, 難度)。
 """
 import json
@@ -21,7 +21,7 @@ from playwright.sync_api import sync_playwright
 GAME = pathlib.Path(__file__).resolve().parent.parent / "sangokushi_lite_zh.html"
 START = (1, 0, "normal")   # 相機（人類）勢力=蜀, 劇本 0=190年
 AGENT_FACTIONS = [0, 2]    # 魏、吳交給範例 Agent
-GATE_KEEP = True           # True=逐月等你確認；False=Agent 自行推進
+GATE_KEEP = False          # False=全速連打（預設）；True=逐月等你確認
 
 
 def js(page, expr):
@@ -86,7 +86,8 @@ def main():
         if not GATE_KEEP:
             js(page, "SGS.gate(false)")
         print("視窗已開啟：魏、吳由 Agent 操控，蜀是你的。")
-        print("每個月 Agent 下完令會停住——在頁面頂部點「▶ 進入下一月」繼續。")
+        if GATE_KEEP:
+            print("逐月確認模式：每個月 Agent 下完令會停住——在頁面頂部點「▶ 進入下一月」繼續。")
         while True:
             if page.is_closed():
                 break

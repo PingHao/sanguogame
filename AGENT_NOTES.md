@@ -230,3 +230,7 @@
 - 页面侧桥客户端：SGS.bridge(url) 开关轮询（1 秒），bridgeExec(cmd) 执行 state/actions/act/advance/approve/claim/release/start 并回结果；act/advance 的结果附带最新 text。断线/死桥轮询静默容忍。
 - examples/bridge.py：零依赖（Python 标准库）中继——内存队列+等待者唤醒；页面心跳（/poll 时间戳）超 6 秒未跳动时 /cmd 直接 503 并附连接指令；CORS 全开（含 Private-Network 预检头，file:// 页面可连）。Agent 端点：GET /state?f=（纯文字）、GET /actions?f=、POST /act?f=、POST /cmd、POST /advance。
 - 测试：test21（10 项：文字渲染/bridgeExec/闸门透传/连接开关）+ bridge.py 实测全链路（503 指引、agent→桥→页面→桥→agent 往返、说明页）通过；既有测试全绿。AGENT_API.md 已改以文字桥为首选接入方式，Playwright 裁判降为「谁来开页面」的替代方案。
+
+## v18.2（2026-11-27）— 去限流（长轮询）+ 逐月确认默认关（Ping：让 agent 快速学玩）
+- 去限流：页面侧原为 setInterval 1000ms 轮询取令，agent 每条指令最多等 1 秒。改为长轮询：桥 /poll 无令时阻塞最多 25 秒（threading.Condition，enqueue 时 notify），页面改为 async 长轮询循环（取令→逐条执行→回结果→立即再取），失败才退避 1 秒重试。实测本机往返 3–6ms，连发 6 条全 <10ms。桥的存活判定改为「有长轮询在等 或 最近 6 秒内轮询过」。
+- 逐月确认闸门改为默认关：GATE 初始 false，advance() 立即结算，agent 可全速连打（快速试错学玩）。闸门保留为可选：SGS.gate(true) 随时开启（test19 改为先断言默认关、再手动开闸测确认流程；test21 的闸门透传断言改为显式开闸后测）。watch_agents.py 的 GATE_KEEP 默认改 False。
