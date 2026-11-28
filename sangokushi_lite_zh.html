@@ -225,6 +225,11 @@ body.f-lg #flash{font-size:28px} body.f-xl #flash{font-size:32px}
 <button onclick="sgsApprove()">▶ 進入下一月</button>
 <button onclick="sgsGateOff()">⏩ 不再逐月確認</button>
 </div>
+<script>var SCEN_REG=[];function registerScenario(s){SCEN_REG.push(s)}</script>
+<script src="scenarios/sc190.js"></script>
+<script src="scenarios/sc200.js"></script>
+<script src="scenarios/sc208.js"></script>
+<script src="scenarios/sc211.js"></script>
 <script>
 /* 三國志 Lite v18 — 單檔 HTML 策略遊戲（結構地圖）
    常數・名冊 → 工具（log/外交/路徑） → 自檢・存檔 → 主選單・開局 → 地圖繪製 → 城池面板・武將卡
@@ -242,9 +247,8 @@ const CN=[['鄴',260,70,'平原'],['長安',110,150,'關隘'],['洛陽',240,150,
 const E=[[0,2],[0,3],[1,2],[1,4],[2,3],[2,6],[3,6],[3,7],[4,5],[4,6],[5,9],[5,6],[6,8],[7,8],[8,9]];
 const U=['步兵','騎兵','弓兵','火器兵'],ADV=[[0,0,1,0],[1,0,0,1],[0,1,0,0],[1,0,0,0]],UNIT0={'平原':1,'山地':2,'水域':0,'關隘':2};
 const PRE=['無','火計','伏兵','激將'];
-const SC=[{n:'190年 群雄割據',y:190,m:1,own:[0,1,0,0,1,1,2,2,2,1],mul:[1.1,.85,1.2]},
-{n:'200年 官渡之戰',y:200,m:1,own:[0,0,0,0,1,1,2,2,2,1],mul:[.9,1.3,1.4]},
-{n:'208年 赤壁之戰',y:208,m:10,own:[0,0,0,0,1,1,0,2,2,1],mul:[1,1.5,2]}];
+const SCEN=(typeof SCEN_REG!=='undefined'&&SCEN_REG&&SCEN_REG.length)?SCEN_REG:[{n:'190年 群雄割據',y:190,m:1,own:[0,1,0,0,1,1,2,2,2,1],mul:[1.1,.85,1.2],pro:'',intro:'董卓亂政，天下群雄並起。'}];
+const SC=SCEN.map(s=>({n:s.n,y:s.y,m:s.m,own:s.own,mul:s.mul}));
 const ON=[['曹操',70,92,85,0,2,''],['夏侯惇',90,50,60,0,0,'猛將'],['荀彧',20,98,90,0,3,'神算'],['張遼',92,70,60,0,3,'騎神'],['司馬懿',45,97,85,0,2,'神算'],
 ['劉備',72,75,95,1,4,'仁德'],['關羽',97,75,60,1,4,'猛將'],['諸葛亮',35,100,95,1,5,'神算'],['張飛',98,35,50,1,1,'猛將'],['趙雲',96,76,65,1,9,'猛將'],
 ['孫權',68,80,88,2,7,'仁德'],['周瑜',75,96,80,2,8,'火攻'],['呂蒙',78,85,70,2,6,'水戰'],['甘寧',90,55,40,2,8,'水戰'],
@@ -260,9 +264,7 @@ const DUELW={'關羽':'關某的刀，不斬無名之輩。','呂布':'天下英
 const DUELG=['哼，不過如此！','今日方知我之厲害！','承讓了！','回去再練十年吧！','痛快！好一場大戰！','你的武藝，還差得遠！'];
 const JOINF={'龐統':'鳳雛到此，天下可安。','賈詡':'詡，願為主公謀。','馬超':'超漂泊半生，今日得遇明主！','黃忠':'老將雖老，弓馬未衰！','太史慈':'慈，願效死力！','徐庶':'庶之方寸，不敢亂也；願隨主公。','呂布':'……哼，算你識貨。'};
 const JOING=['願為主公效死！','得遇明主，三生有幸！','某，願降！此後唯主公之命是從！','久聞主公仁德，今日來投！'];
-const PRO=['天下大勢，分久必合，合久必分。<br>漢室傾頹，宦官外戚爭權，董卓入京，天下大亂。十八路諸侯各懷異心，州牧郡守擁兵自重。<br>你是其中一路諸侯。活下去，把旗幟插遍十座城池——亂世的答案，由你來寫。',
-'建安五年，曹操與袁紹對峙於官渡。<br>北方最強的兩股力量，只有一方能活著離開戰場。烏巢的糧草尚未燃起，許攸還在袁營，勝負仍未可知。<br>而在南方，孫策新亡、劉備漂泊——天下三分的輪廓，正在這一戰裡成形。',
-'建安十三年，曹操挾天子以令諸侯，揮軍南下，荊州不戰而降。<br>長江之上，戰船千里，旌旗蔽空。江東是戰是降，朝堂爭論不休；隆中的臥龍，已經等到了他的主公。<br>下個月，東風將起。赤壁的火，會燒出一個三分的天下——除非，你改寫它。'];
+const PRO=SCEN.map(s=>s.pro||'');
 const KEY='sgs_slot_',AKEY='sangokushi_lite_auto',SKEY='sangokushi_lite_autoflag';
 const CFG0=JSON.stringify(CFG),MUL0=JSON.stringify(SC.map(s=>s.mul));
 let ROSTER=ON.map(a=>a.slice());
@@ -412,9 +414,9 @@ const a=ls.get(AKEY);if(a){try{const d=JSON.parse(a);h+=`<hr>偵測到自動存�
 document.getElementById('info').innerHTML=h;inMenu=true;panelApply()}
 function toMenu(){closeModal();C=null;O=null;sel=null;pend=null;over=false;document.getElementById('map').innerHTML='';document.getElementById('date').textContent='';menu()}
 function start(f){initGame(f,parseInt(document.getElementById('sc').value),document.getElementById('df').value);assignModes();document.getElementById('log').innerHTML='';
-log(`【${SC[sc].n}／${CFG.diff[diff].n}】目標：統一天下，佔領全部10座城池。你是「${F[f].n}」。`);if(sc===0)log('📜 董卓亂政，天下群雄並起。');if(sc===1)log('📜 官渡之戰在即，曹操勢力最盛。');if(sc===2)log('📜 曹操大軍南下，下個月將有東風之變。');newQuest();
+log(`【${SC[sc].n}／${CFG.diff[diff].n}】目標：統一天下，佔領全部10座城池。你是「${F[f].n}」。`);if(SCEN[sc]&&SCEN[sc].intro)log('📜 '+SCEN[sc].intro);newQuest();
 chronicle(`${SC[sc].n}——${F[f].n}建旗立業，志在天下。`);CTRL={0:'ai',1:'ai',2:'ai',3:'ai'};CTRL[f]='human';INBOX={0:[],1:[],2:[],3:[]};
-showModal(`<h3>🎬 ${SC[sc].n}</h3><video src="img/opening.mp4" autoplay muted playsinline loop style="width:100%;max-width:520px;border-radius:10px;border:1px solid #c9a86a" onerror="this.outerHTML='<img src=\'img/map_bg.jpg\' style=\'width:100%;max-width:520px;border-radius:10px;border:1px solid #c9a86a\'>'"></video><div style="max-width:520px;line-height:1.95;font-size:15.5px;margin-top:8px">${PRO[sc]}</div>${litCard(sc===0?'open190':sc===1?'open200':'open208')}<br><button onclick="closeModal()">⚔ 開戰</button>`);
+showModal(`<h3>🎬 ${SC[sc].n}</h3><video src="img/opening.mp4" autoplay muted playsinline loop style="width:100%;max-width:520px;border-radius:10px;border:1px solid #c9a86a" onerror="this.outerHTML='<img src=\'img/map_bg.jpg\' style=\'width:100%;max-width:520px;border-radius:10px;border:1px solid #c9a86a\'>'"></video><div style="max-width:520px;line-height:1.95;font-size:15.5px;margin-top:8px">${PRO[sc]}</div>${litCard('open'+sc)}<br><button onclick="closeModal()">⚔ 開戰</button>`);
 if(typeof Image!=='undefined')['img/event_guandu.jpg','img/event_chibi.jpg'].forEach(u=>{const im=new Image();im.src=u});
 turnStart=snapshot();draw();show();autoSave()}
 function initGame(f,s,df){me=f;sc=s;diff=df;const S=SC[s],st=CFG.start;year=S.y;month=S.m;over=false;sel=null;pend=null;atkUI=null;trUI=null;panelOpen=false;inMenu=false;AR=[];DL=[];EVQ=[];D={};lord=[0,5,10];turn=0;wind=0;weather='晴';TECH={0:[0,0,0,0],1:[0,0,0,0],2:[0,0,0,0],3:[0,0,0,0]};RDQ=[];rainNext=false;F[3].n='自立';SCH={0:0,1:0,2:0,3:0};MODE={0:'mil',1:'mil',2:'mil',3:'mil'};MODE_CD={0:0,1:0,2:0,3:0};MODT={0:[],1:[],2:[],3:[]};MODQ=[];dipLeft=CFG.dipPerMonth;customUsed=false;DIPB={0:CFG.dipPerMonth,1:CFG.dipPerMonth,2:CFG.dipPerMonth,3:CFG.dipPerMonth};if(f<0)CTRL={0:'ai',1:'ai',2:'ai',3:'ai'};propAt={};autopilot=false;flash={};arrows=[];
@@ -705,9 +707,6 @@ const nl=mem.sort((a,b)=>b.pol-a.pol)[0];lord[f]=O.indexOf(nl);chronicle(`${F[f]
 C.filter(c=>c.o===f).forEach(c=>{c.troops=Math.floor(c.troops*.7);lowerOrder(c,20)});log(`👑 ${F[f].n}軍君主陣亡！由${nl.n}繼任，全軍動搖。`,true)}
 
 const LIT={
-open190:{t:'蒿里行 · 亂世之歎',s:'漢 · 曹操',x:'關東有義士，興兵討群凶。初期會盟津，乃心在咸陽。軍合力不齊，躊躇而雁行。勢利使人爭，嗣還自相戕。……白骨露於野，千里無雞鳴。生民百遺一，念之斷人腸。',n:'群雄討董卻各懷異心，曹操眼看聯軍自相殘殺、百姓遭殃，寫下這首詩。'},
-open200:{t:'短歌行 · 求賢之心',s:'漢 · 曹操',x:'對酒當歌，人生幾何！譬如朝露，去日苦多。慨當以慷，憂思難忘。何以解憂？唯有杜康。……月明星稀，烏鵲南飛。繞樹三匝，何枝可依？山不厭高，海不厭深。周公吐哺，天下歸心。',n:'官渡決戰前夕，曹操寫詩求賢——亂世之中，人才就是勝負手。'},
-open208:{t:'隆中對 · 三分之策',s:'《三國志 · 諸葛亮傳》',x:'將軍既帝室之胄，信義著於四海，總攬英雄，思賢如渴，若跨有荊、益，保其巖阻，西和諸戎，南撫夷越，外結好孫權，內修政理；天下有變，則命一上將將荊州之軍以向宛、洛，將軍身率益州之眾出於秦川，百姓孰敢不簞食壺漿以迎將軍者乎？誠如是，則霸業可成，漢室可興矣。',n:'諸葛亮未出茅廬，已為劉備定下三分天下之策——這就是著名的隆中對。'},
 guandu:{t:'官渡 · 卻十五日',s:'《三國志 · 武帝紀》裴注引《曹瞞傳》',x:'公與紹相拒連月，雖比戰斬將，然眾少糧盡，士卒疲乏。公謂運者曰：「卻十五日為汝破紹，不復勞汝矣。」',n:'糧盡兵疲之時，曹操撂下狠話：再給我十五天，必破袁紹——後來烏巢一把火，果然應驗。'},
 chibi:{t:'念奴嬌 · 赤壁懷古',s:'宋 · 蘇軾',x:'大江東去，浪淘盡，千古風流人物。故壘西邊，人道是，三國周郎赤壁。亂石穿空，驚濤拍岸，捲起千堆雪。江山如畫，一時多少豪傑。',n:'八百多年後，蘇軾夜遊赤壁寫下千古絕唱；而今夜，東風又起，火船將出。'},
 fall:{t:'臨江仙 · 成敗轉頭空',s:'明 · 楊慎（《三國演義》卷首詞）',x:'滾滾長江東逝水，浪花淘盡英雄。是非成敗轉頭空。青山依舊在，幾度夕陽紅。白髮漁樵江渚上，慣看秋月春風。一壺濁酒喜相逢。古今多少事，都付笑談中。',n:'一方霸業就此落幕。青山依舊，英雄已逝。'},
@@ -726,6 +725,7 @@ unify:{t:'天下大勢 · 分久必合',s:'《三國演義》第一回',x:'話�
 'd_姜維':{t:'膽如斗大',s:'《三國志 · 姜維傳》裴注引《世語》',x:'維死時，見剖，膽如斗大。',n:'姜維死時被剖腹，膽大如斗——至死不屈的膽氣。'},
 'd_郭嘉':{t:'奉孝之歎',s:'《三國志 · 郭嘉傳》及裴注',x:'曹公曰：「使孤成大業者，必此人也。」嘉既卒，及赤壁之敗，曹公又歎曰：「郭奉孝在，不使孤至此。」',n:'郭嘉早逝。赤壁敗後，曹操歎道：郭奉孝若在，不使我至此。'}
 };
+SCEN.forEach((s,i)=>{if(s.lit)LIT['open'+i]=s.lit});
 const litOK=()=>!DEMO&&!autopilot&&me>=0&&CTRL[me]==='human'&&!quiet;
 function litCard(k){const L=LIT[k];if(!L)return'';return `<div class="litcard"><div class="litT">📜 ${L.t}</div><div class="litB">${L.x}</div>${L.n?`<div class="litN">💡 ${L.n}</div>`:''}<div class="litS"><span>${L.s}</span></div></div>`}
 function showLit(k){if(!LIT[k])return;showModal(litCard(k)+'<div style="margin-top:12px"><button onclick="closeModal()">掩卷 · 繼續</button> <button onclick="openLitIndex()">📜 史冊典籍</button></div>')}
@@ -1332,7 +1332,7 @@ const out=sandbox(()=>{let best=winRates(s,runs),bs=score(best.w);const start=be
 while(imp&&Date.now()-t0<ms){imp=false;for(let i=0;i<3&&Date.now()-t0<ms;i++)for(const d of [-.1,.1]){const old=SC[s].mul[i],nv=Math.round((old+d)*100)/100;if(nv<.4||nv>2)continue;
 SC[s].mul[i]=nv;const w=winRates(s,runs),sc2=score(w.w);if(sc2<bs-.005){bs=sc2;best=w;imp=true;break}SC[s].mul[i]=old}}
 return{start,best}});saveParams();return out}
-function autoBalanceUI(){const s=parseInt(prompt('要自動平衡哪個劇本？（0=190年 1=200年 2=208年）\n目標：190年三國各約三分之一；200/208年魏約一半、蜀吳各約四分之一。','1'));if(![0,1,2].includes(s))return;
+function autoBalanceUI(){const s=parseInt(prompt('要自動平衡哪個劇本？\n'+SC.map((s,i)=>i+'＝'+s.n).join('　')+'\n目標：三方勝率均衡（190年各約三分之一；其餘魏約一半、蜀吳各約四分之一）。','1'));if(!(s>=0&&s<SC.length))return;
 if(!confirm('電腦會反覆模擬並微調該劇本的兵力／金倍率，約需 7 秒，期間畫面會暫時停住。開始？'))return;
 const r=autoBalance(s),p=x=>x.w.map(v=>(v*100|0)+'%').join(' / ');alert(`${SC[s].n}\n調整前（魏/蜀/吳）：${p(r.start)}\n調整後：${p(r.best)}\n新倍率：${SC[s].mul.join(', ')}`);openParams()}
 // ===== 編輯器 =====
