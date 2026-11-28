@@ -132,6 +132,20 @@ svg#map{border:2px solid #6d5626;outline:1px solid rgba(230,198,92,.35);outline-
 #portrait{width:120px}#portrait img{height:140px}#portrait .pname{font-size:19px;letter-spacing:3px}#portrait .pstats{font-size:10.5px;padding:5px 7px 6px}
 #sys{top:112px;left:8px}
 }
+
+/* ===== v20.1 白霧邊界：四角霧化・選單半透明柔邊 ===== */
+#mist{position:fixed;inset:0;pointer-events:none;z-index:25;background:
+radial-gradient(95% 75% at 50% 42%, rgba(0,0,0,0) 56%, rgba(238,233,218,.10) 82%, rgba(243,239,228,.30) 100%),
+radial-gradient(46% 40% at 0% 0%, rgba(245,242,233,.36), rgba(245,242,233,0) 70%),
+radial-gradient(46% 40% at 100% 0%, rgba(245,242,233,.36), rgba(245,242,233,0) 70%),
+radial-gradient(46% 40% at 0% 100%, rgba(245,242,233,.32), rgba(245,242,233,0) 70%),
+radial-gradient(46% 40% at 100% 100%, rgba(245,242,233,.32), rgba(245,242,233,0) 70%)}
+#crest,#sys,#side,#log,#top{border-color:rgba(255,211,107,.20);outline-color:rgba(230,198,92,.13);box-shadow:0 12px 34px rgba(0,0,0,.40)}
+#portrait{border-color:rgba(255,211,107,.30);outline-color:rgba(230,198,92,.15)}
+#sys{background:linear-gradient(180deg,rgba(33,26,16,.87),rgba(20,15,9,.90));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#side{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+body::after{opacity:.45}
+svg#map{outline-color:rgba(230,198,92,.18);border-color:#5d4a24}
 </style></head><body>
 <div id="left"><div id="top"><span id="date"></span><span id="hint" class="hint"></span><button onclick="endTurn()">結束回合 ▶</button><button id="sysTg" onclick="sysToggle()" style="background:linear-gradient(180deg,#5a4a28,#403418);color:var(--gold);font-size:12.5px;padding:6px 11px">⚙ 選單 ▲</button></div>
 <div id="sys"><button onclick="saveGame()">💾 存檔</button><button onclick="loadGame()">📂 讀檔</button><button onclick="loadAuto()">⏪ 自動存檔</button><button id="tg" onclick="toggleAuto()"></button><button onclick="if(!C||over||confirm('回到主選單？未存檔的進度將遺失。'))toMenu()">🏠 主選單</button><button onclick="undoTurn()">↩ 復原本回合</button><button onclick="dipPanel()">🕊 外交</button><button onclick="delegAll()">🗂 全部委任開/關</button><button onclick="autoplay()">🤖 託管</button><button onclick="createOfficer()">✨ 自創武將</button><button onclick="toggleFilter()">📜 戰報篩選</button><button onclick="openChron()">📖 史冊</button><button id="sn" onclick="toggleSnd()"></button><button onclick="simulate(20,240)">🧪 模擬測試</button><button onclick="openCheck()">🔍 自檢</button><button onclick="openHelp()">📖 說明</button><button onclick="exportGame()">匯出</button><button onclick="document.getElementById('imp').click()">匯入</button><input type="file" id="imp" accept=".json" style="display:none" onchange="importGame(this)"><button class="ed" onclick="openOfficers()">🛠 武將編輯</button><button class="ed" onclick="openState()">🗺 存檔編輯</button><button class="ed" onclick="openParams()">⚙ 參數設定</button><span id="auto"></span></div>
@@ -142,6 +156,7 @@ svg#map{border:2px solid #6d5626;outline:1px solid rgba(230,198,92,.35);outline-
 <div id="banner"></div>
 <div id="crest"></div>
 <div id="portrait"></div>
+<div id="mist"></div>
 <div id="cine" onclick="this.classList.remove('on')"></div>
 <div id="demoBar" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:80;background:rgba(20,14,6,.94);border:1px solid #c9a86a;border-radius:12px;padding:8px 14px;align-items:center;gap:10px;box-shadow:0 4px 18px rgba(0,0,0,.55)">
 <span id="demoTxt" style="font-size:14px;white-space:nowrap"></span>
@@ -196,7 +211,7 @@ const KEY='sgs_slot_',AKEY='sangokushi_lite_auto',SKEY='sangokushi_lite_autoflag
 const CFG0=JSON.stringify(CFG),MUL0=JSON.stringify(SC.map(s=>s.mul));
 let ROSTER=ON.map(a=>a.slice());
 let C,O,me=-1,month,year,sel=null,pend=null,over=false,diff='normal',sc=0,D={},lord=[0,5,10],turn=0,wind=0,weather='晴',dipLeft=2,customUsed=false,turnStart=null,TR=null,quest=null,chron=[];
-let quiet=false,autoOn=true,sndOn=true,flash={},arrows=[],propAt={},autopilot=false;
+let quiet=false,autoOn=true,sndOn=false,flash={},arrows=[],propAt={},autopilot=false;
 const R=Math.random,rnd=a=>a[Math.floor(R()*a.length)];
 const CMD={attack:'出征',rumor:'流言',fire:'火計',defect:'策反',discord:'二虎競食',move:'輸送',go:'移動武將',bolt:'落雷',hex:'妖言'};
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}},del:k=>{try{localStorage.removeItem(k);return true}catch(e){return false}}};
