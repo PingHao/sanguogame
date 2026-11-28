@@ -244,7 +244,7 @@ function importGame(inp){const f=inp.files[0];if(!f)return;const r=new FileReade
 r.onload=()=>{try{restore(r.result,'匯入檔案')}catch(e){alert('無法讀取檔案：'+e.message)}inp.value=''};r.readAsText(f)}
 function menu(){let h=`<b>劇本：</b><select id="sc">${SC.map((s,i)=>`<option value="${i}">${s.n}</option>`).join('')}</select>　<b>難度：</b><select id="df">${Object.keys(CFG.diff).map(k=>`<option value="${k}" ${k==='normal'?'selected':''}>${CFG.diff[k].n}</option>`).join('')}</select><br>請選擇勢力：<br><button onclick="start(0)">魏</button><button onclick="start(1)">蜀</button><button onclick="start(2)">吳</button><br><small>第一次玩？按上方「📖 說明」。開局前可先用「🛠 武將編輯」「⚙ 參數設定」調整名冊與規則。</small>`;
 const a=ls.get(AKEY);if(a){try{const d=JSON.parse(a);h+=`<hr>偵測到自動存檔（${d.t}，${F[d.me].n}，${d.year}年${d.month}月）<br><button onclick="loadAuto()">繼續上次遊戲</button>`}catch(e){}}
-document.getElementById('info').innerHTML=h}
+document.getElementById('info').innerHTML=h;inMenu=true;panelApply()}
 function toMenu(){closeModal();C=null;O=null;sel=null;pend=null;over=false;document.getElementById('map').innerHTML='';document.getElementById('date').textContent='';menu()}
 function start(f){initGame(f,parseInt(document.getElementById('sc').value),document.getElementById('df').value);document.getElementById('log').innerHTML='';
 log(`【${SC[sc].n}／${CFG.diff[diff].n}】目標：統一天下，佔領全部10座城池。你是「${F[f].n}」。`);if(sc===0)log('📜 董卓亂政，天下群雄並起。');if(sc===1)log('📜 官渡之戰在即，曹操勢力最盛。');if(sc===2)log('📜 曹操大軍南下，下個月將有東風之變。');newQuest();
@@ -252,7 +252,7 @@ chronicle(`${SC[sc].n}——${F[f].n}建旗立業，志在天下。`);
 showModal(`<h3>📖 ${SC[sc].n}</h3><div style="max-width:520px;line-height:1.95;font-size:15.5px">${PRO[sc]}</div><br><button onclick="closeModal()">⚔ 開戰</button>`);
 if(typeof Image!=='undefined')['img/event_guandu.jpg','img/event_chibi.jpg'].forEach(u=>{const im=new Image();im.src=u});
 turnStart=snapshot();draw();show();autoSave()}
-function initGame(f,s,df){me=f;sc=s;diff=df;const S=SC[s],st=CFG.start;year=S.y;month=S.m;over=false;sel=null;pend=null;atkUI=null;trUI=null;panelOpen=false;D={};lord=[0,5,10];turn=0;wind=0;weather='晴';dipLeft=CFG.dipPerMonth;customUsed=false;propAt={};autopilot=false;flash={};arrows=[];
+function initGame(f,s,df){me=f;sc=s;diff=df;const S=SC[s],st=CFG.start;year=S.y;month=S.m;over=false;sel=null;pend=null;atkUI=null;trUI=null;panelOpen=false;inMenu=false;D={};lord=[0,5,10];turn=0;wind=0;weather='晴';dipLeft=CFG.dipPerMonth;customUsed=false;propAt={};autopilot=false;flash={};arrows=[];
 C=CN.map((c,i)=>({id:i,n:c[0],x:c[1],y:c[2],terr:c[3],unit:UNIT0[c[3]],o:S.own[i],gold:st.gold,food:st.food,troops:st.troops,farm:st.farm,com:st.com,order:st.order,adj:[],auto:false}));
 E.forEach(([a,b])=>{C[a].adj.push(b);C[b].adj.push(a)});C.forEach(c=>{c.troops=Math.round(c.troops*S.mul[c.o]);c.gold=Math.round(c.gold*S.mul[c.o])});
 O=ROSTER.map(mkO);fixOfficers();ensureLords();TR=freshTR();quest=null;chron=[];
@@ -281,8 +281,8 @@ if(pend){const p=pend;pend=null;const far=p.t==='go'||p.t==='move';if(!far&&!C[p
 sel=i;panelOpen=true;sfx('click');draw();show()}
 const dipText=g=>{const d=dip(me,g);return ['交戰中','停戰中（剩 '+d.t+' 月）','同盟中'][d.s]+`，好感 ${d.fav|0}`};
 const freeInfo=x=>`${x.n}（武${x.war} 智${x.int} 政${x.pol}${x.tr?' '+x.tr:''}）`;
-let panelOpen=false;
-function panelApply(){const el=document.getElementById('info');if(!el||!el.classList)return;const open=panelOpen&&sel!==null&&!!C;el.classList.toggle('shut',!open);const tab=document.getElementById('ptab');if(tab)tab.style.display=!open&&sel!==null&&C?'block':'none'}
+let panelOpen=false,inMenu=true;
+function panelApply(){const el=document.getElementById('info');if(!el||!el.classList)return;const open=inMenu||(panelOpen&&sel!==null&&!!C);el.classList.toggle('shut',!open);const tab=document.getElementById('ptab');if(tab)tab.style.display=!open&&!inMenu&&sel!==null&&C?'block':'none'}
 function panelHide(){panelOpen=false;panelApply()}
 function panelOpenUp(){panelOpen=true;panelApply()}
 function show(){if(quiet)return;const el=document.getElementById('info');if(!C)return;panelApply();

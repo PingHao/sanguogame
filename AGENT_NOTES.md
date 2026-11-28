@@ -180,3 +180,4 @@
 - **v13.2 右侧面板现代化**：`#info` 改玻璃拟态（半透明渐变 + backdrop blur + 金边圆角），默认收起（`panelOpen=false`、markup 带 `shut` 类），点选城池才滑出（`clickCity` 置 `panelOpen=true`；`show()` 调 `panelApply()` 同步），标题右上角有「收起 »」按钮（`panelHide()`），收起后侧栏顶部出现「▶ 城池資訊」小条（`panelOpenUp()`）可再展开；`#side`/`#log` 同步半透明，武将卡改半透明、面板内按钮改胶囊形。
 - **v13.3 全面点选化**：输送改弹窗（`openTransport/trUI`：快捷比例按钮 ¼/½/¾/全部 + 金/粮/兵三条滑杆，兵力上限＝全兵−100）；宝物配戴（`itemGive/itemTake`）、登用多人时选人（`recruitPick/doRecruit`）、存档/读档栏位（`saveSlot/loadSlot`）、托管月数（`autoRun`）全部改点选弹窗，不再用 prompt 输编号。只有自创武将（姓名+数值）与编辑器/参数设定等配置界面保留输入，符合 Ping「只有配置界面不得已才输入数字」的原则。
 - **v13.4 顶部系统工具栏可收起**：`#sys`（存档/读档/外交/托管等按钮排）加 `shut` 收起态（高度/透明度过渡），顶栏加「⚙ 選單 ▲/▼」小按钮（`sysToggle/sysApply`），状态存 localStorage（`sgs_sys_shut`），下次打开记得。
+- **v13.5 修 bug：开始选不了势力**：主菜单（选剧本/难度/势力）本来就写在 `#info` 里，v13.2 让面板默认收起后菜单被一起藏了。修法：加 `inMenu` 状态——`menu()` 时面板强制展开，`initGame` 时退出菜单态；`panelApply()` 的展开条件为 `inMenu || (panelOpen && sel!==null)`。
