@@ -1038,6 +1038,7 @@ const SGS_HELP=`三國志 Lite — Agent 接口（window.SGS）
 逐月確認（預設開）：advance() 只送出請求並在頁面彈出確認條，人類點「進入下一月」才真正結算；回傳 {pending:true} 表示在等確認。SGS.gate(false) 關閉逐月確認、SGS.gate(true) 恢復；SGS.pending() 查待確認狀態；SGS.approve() 可由程式代替點擊確認。
 act 回傳 {ok:true, messages:[新戰報], state} 或 {ok:false, error}。ok 只表示指令已受理，成敗看 messages/state（與真人點按鈕同一套規則）。
 指令 cmd 一覽：farm/com/patrol/train/draft/search/reward/school/wind/rain（內政）、recruit 登用（officerTarget）、teach 傳授、rd/mod 研發（track/node）、go 移動、move 輸送（gold/food/troops）、attack 出征（target/troops/unit/pre/mode/form/deps，停戰/同盟目標需 breakTreaty:true）、rumor/fire/defect/discord/bolt/hex 計略、cap 俘虜處置（action: rec/rel/exe）、sortie 出城迎擊、item 配戴寶物。外交：{type:'dip', faction, kind:'gift|truce|ally|break|joint'}。
+純文字接入（推薦）：先跑 examples/bridge.py，再在主控台執行 SGS.bridge('http://127.0.0.1:8753')，Agent 只要用 HTTP 讀純文字、回純文字即可，不需要瀏覽器工具（見 AGENT_API.md）。SGS.text(勢力) 可直接讀文字版局勢。
 注意：所有 Agent 必須共用同一個頁面實例（同一個瀏覽器分頁）；另開視窗是另一局。隨機事件抉擇只屬於相機（人類）勢力。`;
 window.SGS={version:'18',help:()=>SGS_HELP,
 start(f=1,sc=0,df='normal'){const s=document.getElementById('sc'),d=document.getElementById('df');if(s)s.value=String(sc);if(d)d.value=df;start(f);return sgsState(f)},
@@ -1049,7 +1050,41 @@ approve(){if(!gatePending)return{ok:false,error:'目前沒有待確認的推進'
 pending(){return gatePending},
 gate(on){if(on===undefined)return GATE;GATE=!!on;if(!GATE&&gatePending){gatePending=false;hideGate();doAdvance()}return GATE},
 raw(){return snapshot()},load(j){restore(typeof j==='string'?JSON.parse(j):j);draw();show();return sgsState(me)},
+text(f){return sgsText(f)},bridge(url){return url?sgsBridge(url):!!BRIDGE},
 demo:{start:()=>startDemo(),stop:()=>endDemo()}};
+
+// ===== 文字橋（Agent 純文字接入：頁面輪詢橋接器取令執行）=====
+function sgsText(f){const s=sgsState(f);if(!s.started)return '（尚未開局）';const FN=n=>F[n].n;
+let h=`${s.year}年${s.month}月 ${s.season} ${s.weather}${s.wind>0?' 東風':''}｜視角：${FN(s.you)}（${s.control[s.you]}）｜本月外交次數 ${s.dipLeft}${s.over?'｜天下已定，勝者 '+(s.winner===null?'無':FN(s.winner)):''}\n`;
+h+='勢力：'+s.factions.map(g=>`${g.n} ${g.cities}城 兵${g.troops} 金${g.gold} 糧${g.food} 學者${g.scholars} 基礎研發[${g.tech.join('/')}]${g.modern.length?' 近代['+g.modern.join(',')+']':''} (${g.control})`).join('｜')+'\n';
+h+='【城池】\n'+s.cities.map(c=>`${c.n}(id${c.id}) ${c.ownerName} 兵${c.troops} 金${c.gold} 糧${c.food} 農${c.farm} 商${c.com} 安${c.order} 氣${c.mor} ${['步','騎','弓','火'][c.unit]}${c.besiegedBy!==null?' 被'+FN(c.besiegedBy)+'圍城'+c.campTroops+'兵':''} 鄰[${c.adj.map(k=>s.cities[k].n).join(',')}] 將[${c.officers.join(',')||'無'}]`).join('\n')+'\n';
+const mine=s.officers.filter(x=>x.f===s.you);
+if(mine.length)h+='【你的武將】\n'+mine.map(x=>`${x.n}(id${x.i}) 於${s.cities[x.c]?s.cities[x.c].n:'-'} 武${x.war} 智${x.int} 政${x.pol} 忠${x.loy}${x.tr?' 特技:'+x.tr:''} ${x.status}${x.item?' 寶物:'+x.item:''}`).join('\n')+'\n';
+if(s.armies.length)h+='【行軍】'+s.armies.map(a=>`${FN(a.f)} ${a.fromName}→${a.toName} ${a.n}兵 剩${a.left}月${a.siege?'（圍城）':''}`).join('；')+'\n';
+if(s.convoys.length)h+='【輸送】'+s.convoys.map(d=>`${s.cities[d.from].n}→${s.cities[d.to].n} 剩${d.left}月`).join('；')+'\n';
+h+='【外交】'+s.diplomacy.map(d=>`${FN(d.a)}-${FN(d.b)} 好感${d.fav} ${d.stateName}`).join('｜')+'\n';
+if(s.inbox.length)h+='【外交收件箱】'+s.inbox.map(m=>`#${m.id} ${FN(m.from)} 請求${m.kind==='truce'?'停戰':'結盟'}`).join('；')+'（回覆 act {type:"dipReply",id,accept:true/false}）\n';
+if(s.pendingEvent)h+='【待決事件】'+s.pendingEvent.event+'：'+s.pendingEvent.options.map((o,i)=>i+'.'+o).join(' / ')+'（act {type:"event",choice:編號}）\n';
+if(s.log.length)h+='【最近戰報】\n'+s.log.slice(-10).join('\n')+'\n';
+return h}
+let BRIDGE=null;
+function bridgeExec(c){const SG=window.SGS;
+if(c.cmd==='state')return{ok:true,text:sgsText(c.f),json:sgsState(c.f)};
+if(c.cmd==='actions')return{ok:true,actions:SG.actions(c.f)};
+if(c.cmd==='act'){const r=SG.act(c.f,c.action);if(r&&r.ok)r.text=sgsText(c.f);return r}
+if(c.cmd==='advance'){const r=SG.advance();if(r)r.text=sgsText(c.f);return r}
+if(c.cmd==='approve')return SG.approve();
+if(c.cmd==='claim'){CTRL[c.f]='agent';return{ok:true,control:{...CTRL}}}
+if(c.cmd==='release'){SG.release(c.f);return{ok:true,control:{...CTRL}}}
+if(c.cmd==='start')return SG.start(c.f,c.sc,c.df);
+return{ok:false,error:'未知 cmd：'+c.cmd}}
+function sgsBridge(url){if(BRIDGE){clearInterval(BRIDGE.t);BRIDGE=null;log('🔌 文字橋已斷開。',true);return false}
+const B={url:String(url).replace(/\/$/,''),t:null};BRIDGE=B;
+log(`🔌 文字橋連接中：${B.url}——Agent 現在可以純文字讀局勢、下指令（橋接器見 examples/bridge.py）。`,true);
+B.t=setInterval(async()=>{if(!BRIDGE)return;try{const r=await fetch(B.url+'/poll');if(!r.ok)return;const cmds=await r.json();
+for(const c of cmds){let out;try{out=bridgeExec(c)}catch(e){out={ok:false,error:String(e&&e.message||e)}}
+fetch(B.url+'/result',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:c.id,result:out})}).catch(()=>{})}}catch(e){}},1000);
+return true}
 // ===== 模擬與自動平衡 =====
 function sandbox(fn){const bak=(C&&me>=0)?snapshot():null,qv=quiet;quiet=true;let r;try{r=fn()}finally{quiet=qv}
 if(bak)restore(bak,'模擬前的進度');else{C=null;O=null;me=-1;if(typeof document!=='undefined')menu()}return r}

@@ -224,3 +224,9 @@
 - 审查修复 2：单挑战死原为败者一律 15%，与武力差无关（武 86 姜维打武 82 黄盖约 5.5% 暴毙）。改为随胜者武力差递减：max(.02, .15-(win.war-lose.war)*.008)。
 - 测试侧对齐（非游戏问题）：harness 事件抉择用例先清 EVQ 再入队（此前队列残留导致偶发误报）；长途行军用例断言对齐单挑契约（攻陷必成，主将可能单挑阵亡）；新增 test18（多 agent 22 项）、test19（闸门 11 项）、test20（自立君主回归 4 项）。全套：unit 100 + test15 42 + test16 14 + test17 9 + test18 22 + test19 11 + test20 4 + fuzz，连过 6 次全绿。
 - 结构：文件头结构地图更新至 v18（补 v16 学者/近代科技、v17 观战、v18 接口的实际位置）；v15 段横幅更名为（v15/v16）。
+
+## v18.1（2026-11-27）— 文字桥（Ping：agent 不该需要 Playwright，应只收发文字）
+- SGS.text(f)/sgsText(f)：把 sgsState 渲染成 LLM 可读的纯文字局势（年月天气/势力总览/城池表/你的武将/行军/外交/收件箱/待决事件/最近 10 条战报）。
+- 页面侧桥客户端：SGS.bridge(url) 开关轮询（1 秒），bridgeExec(cmd) 执行 state/actions/act/advance/approve/claim/release/start 并回结果；act/advance 的结果附带最新 text。断线/死桥轮询静默容忍。
+- examples/bridge.py：零依赖（Python 标准库）中继——内存队列+等待者唤醒；页面心跳（/poll 时间戳）超 6 秒未跳动时 /cmd 直接 503 并附连接指令；CORS 全开（含 Private-Network 预检头，file:// 页面可连）。Agent 端点：GET /state?f=（纯文字）、GET /actions?f=、POST /act?f=、POST /cmd、POST /advance。
+- 测试：test21（10 项：文字渲染/bridgeExec/闸门透传/连接开关）+ bridge.py 实测全链路（503 指引、agent→桥→页面→桥→agent 往返、说明页）通过；既有测试全绿。AGENT_API.md 已改以文字桥为首选接入方式，Playwright 裁判降为「谁来开页面」的替代方案。

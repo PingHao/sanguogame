@@ -13,6 +13,44 @@
 - **回合流程**：一個月內，各 Agent 透過 `act()` 自由下令（順序不限）；全部下完後呼叫 `SGS.advance()` 結算月份——`ai` 勢力由內建 AI 行動、`agent` 勢力只執行已下達的指令、`human` 勢力等待人類在畫面操作。
 - **逐月確認（預設開啟）**：`advance()` 不會直接結算，而是送出請求並在頁面頂部彈出確認條，人類點「▶ 進入下一月」才真正進入下一月，回傳 `{pending:true}` 表示正在等確認。人類也可以在確認條上一鍵「不再逐月確認」。程式端：`SGS.gate(false)` 關閉、`SGS.gate(true)` 恢復、`SGS.pending()` 查詢、`SGS.approve()` 代替點擊確認。
 
+## 純文字接入（推薦）：文字橋
+
+Agent **不需要任何瀏覽器工具**。它只用 HTTP 讀純文字、回純文字；遊戲頁面（你觀戰的那個分頁）負責執行。
+
+```bash
+# 1) 啟動橋接器（零依賴，Python 標準庫）
+python3 examples/bridge.py            # 監聽 127.0.0.1:8753
+
+# 2) 在遊戲頁面主控台（F12）執行一次：
+#    SGS.bridge('http://127.0.0.1:8753')
+
+# 3) Agent 端就只是 curl：
+curl 'http://127.0.0.1:8753/state?f=0'                  # 純文字局勢（魏視角）
+curl 'http://127.0.0.1:8753/actions?f=0'                # 合法動作（JSON）
+curl -X POST 'http://127.0.0.1:8753/act?f=0' -H 'Content-Type: application/json' \
+     -d '{"type":"cmd","officer":0,"cmd":"farm"}'       # 下令 → 回 ok/戰報/新局勢文字
+curl -X POST 'http://127.0.0.1:8753/cmd' -H 'Content-Type: application/json' \
+     -d '{"cmd":"advance"}'                             # 請求進入下一月（預設等你在頁面確認）
+curl -X POST 'http://127.0.0.1:8753/cmd' -H 'Content-Type: application/json' \
+     -d '{"cmd":"claim","f":2}'                         # 認領勢力
+```
+
+`/state` 回傳的文字局勢長這樣（節錄）：
+
+```
+190年3月 春 晴｜視角：魏（agent）｜本月外交次數 2
+勢力：魏 4城 兵12000 金3000 糧9000 學者0 基礎研發[0/0/0/0] (agent)｜蜀 …｜吳 …
+【城池】
+鄴(id0) 魏 兵3000 金800 糧4000 農60 商55 安80 氣70 騎 鄰[洛陽,許昌] 將[曹操,夏侯惇]
+【你的武將】
+曹操(id0) 於鄴 武70 智92 政85 忠100 特技:神算 待命
+【外交】魏-蜀 好感40 戰爭｜…
+【最近戰報】
+…
+```
+
+原理：頁面連上橋之後每秒取一次令（state/actions/act/advance/approve/claim/release/start），執行完把結果回交橋，Agent 的 HTTP 請求隨即得到回應。橋本身不含遊戲邏輯。頁面沒連上時，橋會直接回 503 並附上連接指令，不會讓 Agent 空等。
+
 ## 快速開始（瀏覽器主控台）
 
 ```js
@@ -102,9 +140,9 @@ pip install playwright && playwright install chromium
 python3 examples/watch_agents.py
 ```
 
-## 多 Agent 裁判（referee）範例
+## 多 Agent 裁判（referee）範例（替代方案）
 
-一個 driver 程序持有頁面，逐月向各 Agent 索取決策（Agent 可以是 LLM API、規則程式等）：
+也可以由一個 driver 程序持有頁面、逐月向各 Agent 索取決策——但注意這只是「誰來開頁面」的選擇，Agent 本身仍然只需要文字（用上面的文字橋即可）；driver 直連頁面時才需要瀏覽器自動化：
 
 ```python
 # pip install playwright && playwright install chromium

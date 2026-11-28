@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+三國志 Lite — 文字橋接器（零依賴，Python 標準庫）
+
+Agent 不需要任何瀏覽器工具：只用 HTTP 讀純文字、回純文字。
+遊戲頁面（你觀戰的那個瀏覽器分頁）每秒向橋取令、執行、回報結果；
+橋本身不含遊戲邏輯，只負責排隊與轉交。
+
+啟動：
+    python3 examples/bridge.py            # 監聽 127.0.0.1:8753
+
+然後在遊戲頁面的主控台（F12）執行：
+    SGS.bridge('http://127.0.0.1:8753')
+
+Agent 端（curl 範例）：
+    curl 'http://127.0.0.1:8753/state?f=0'                 # 純文字局勢（魏視角）
+    curl 'http://127.0.0.1:8753/actions?f=0'               # 合法動作 JSON
+    curl -X POST 'http://127.0.0.1:8753/act?f=0' \
+         -H 'Content-Type: application/json' \
+         -d '{"type":"cmd","officer":0,"cmd":"farm"}'    # 下令，回結果＋新局勢文字
+    curl -X POST 'http://127.0.0.1:8753/cmd' \
+         -H 'Content-Type: application/json' \
+         -d '{"cmd":"advance"}'                          # 請求進入下一月（預設等玩家在頁面確認）
+    curl -X POST 'http://127.0.0.1:8753/cmd' \
+         -H 'Content-Type: application/json' \
+         -d '{"cmd":"claim","f":2}'                      # 把吳認領給 Agent
+"""
+import json
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse, parse_qs
+
+HOST, PORT = "127.0.0.1", 8753
+_lock = threading.Lock()
+_pending = []          # 待頁面取走的指令
+_waiters = {}          # id -> (Event, holder dict)
+_next_id = [1]
+_last_poll = [0.0]
+
+HELP = __doc__
+
+
+def enqueue(cmd):
+    with _lock:
+        cid = _next_id[0]
+        _next_id[0] += 1
+        cmd = dict(cmd, id=cid)
+        ev = threading.Event()
+        holder = {}
+        _waiters[cid] = (ev, holder)
+        _pending.append(cmd)
+    return cid, ev, holder
+
+
+def call_page(cmd, timeout=30):
+    """把指令交給遊戲頁面並等結果。回 (status, payload)。"""
+    if time.time() - _last_poll[0] > 6:
+        return 503, {"ok": False, "error": "遊戲頁面未連接：請在遊戲頁面主控台執行 SGS.bridge('http://127.0.0.1:8753')"}
+    cid, ev, holder = enqueue(cmd)
+    if not ev.wait(timeout):
+        with _lock:
+            _waiters.pop(cid, None)
+        return 504, {"ok": False, "error": "遊戲頁面逾時未回應"}
+    return 200, holder.get("result", {"ok": False, "error": "空結果"})
+
+
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def _send(self, code, body, ctype="application/json"):
+        data = body.encode("utf-8") if isinstance(body, str) else json.dumps(body, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", ctype + "; charset=utf-8")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Private-Network", "true")
+        self.end_headers()
+
+    def do_GET(self):
+        u = urlparse(self.path)
+        q = parse_qs(u.query)
+        if u.path == "/":
+            return self._send(200, HELP, "text/plain")
+        if u.path == "/poll":  # 遊戲頁面取令
+            _last_poll[0] = time.time()
+            with _lock:
+                cmds = _pending[:]
+                _pending.clear()
+            return self._send(200, cmds)
+        if u.path == "/state":
+            f = int(q.get("f", ["1"])[0])
+            code, res = call_page({"cmd": "state", "f": f})
+            if code != 200:
+                return self._send(code, res)
+            if q.get("format", ["text"])[0] == "json":
+                return self._send(200, res.get("json", {}))
+            return self._send(200, res.get("text", ""), "text/plain")
+        if u.path == "/actions":
+            f = int(q.get("f", ["1"])[0])
+            code, res = call_page({"cmd": "actions", "f": f})
+            return self._send(code, res)
+        return self._send(404, {"ok": False, "error": "unknown path"})
+
+    def do_POST(self):
+        u = urlparse(self.path)
+        q = parse_qs(u.query)
+        n = int(self.headers.get("Content-Length", 0))
+        raw = self.rfile.read(n) if n else b"{}"
+        try:
+            body = json.loads(raw.decode("utf-8") or "{}")
+        except Exception:
+            return self._send(400, {"ok": False, "error": "請求本文不是 JSON"})
+        if u.path == "/result":  # 遊戲頁面回報結果
+            with _lock:
+                w = _waiters.pop(body.get("id"), None)
+            if w:
+                ev, holder = w
+                holder["result"] = body.get("result")
+                ev.set()
+            return self._send(200, {"ok": True})
+        if u.path == "/cmd":
+            code, res = call_page(body)
+            return self._send(code, res)
+        if u.path == "/act":
+            f = int(q.get("f", ["1"])[0])
+            code, res = call_page({"cmd": "act", "f": f, "action": body})
+            return self._send(code, res)
+        if u.path == "/advance":
+            code, res = call_page({"cmd": "advance"})
+            return self._send(code, res)
+        return self._send(404, {"ok": False, "error": "unknown path"})
+
+
+if __name__ == "__main__":
+    print(f"文字橋已啟動：http://{HOST}:{PORT}（GET / 看說明）")
+    ThreadingHTTPServer((HOST, PORT), H).serve_forever()
