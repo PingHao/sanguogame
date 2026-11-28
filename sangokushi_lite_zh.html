@@ -86,6 +86,12 @@ button{font-size:14.5px;padding:8px 11px}#sys button{font-size:12.5px;padding:6p
 <div id="modal"><div id="mbox"></div></div>
 <div id="banner"></div>
 <div id="cine" onclick="this.classList.remove('on')"></div>
+<div id="demoBar" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:80;background:rgba(20,14,6,.94);border:1px solid #c9a86a;border-radius:12px;padding:8px 14px;align-items:center;gap:10px;box-shadow:0 4px 18px rgba(0,0,0,.55)">
+<span id="demoTxt" style="font-size:14px;white-space:nowrap"></span>
+<button id="demoPause" onclick="demoPause()">⏸ 暫停</button>
+<button id="demoSpd" onclick="demoSpeedToggle()">速度：中</button>
+<button onclick="exitDemo()">✖ 結束觀戰</button>
+</div>
 <script>
 /* 三國志 Lite v15 — 單檔 HTML 策略遊戲（結構地圖）
    常數・名冊 → 工具（log/外交/路徑） → 自檢・存檔 → 主選單・開局 → 地圖繪製 → 城池面板・武將卡
@@ -131,7 +137,7 @@ let quiet=false,autoOn=true,sndOn=true,flash={},arrows=[],propAt={},autopilot=fa
 const R=Math.random,rnd=a=>a[Math.floor(R()*a.length)];
 const CMD={attack:'出征',rumor:'流言',fire:'火計',defect:'策反',discord:'二虎競食',move:'輸送',go:'移動武將',bolt:'落雷',hex:'妖言'};
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}}};
-const ask=(fn,d)=>quiet?d:fn();
+const ask=(fn,d)=>quiet||DEMO?d:fn();
 const clamp=(v,lo,hi,d)=>isNaN(v)?d:Math.min(hi,Math.max(lo,v));
 function log(t,rel=true,warn=false){if(quiet)return;const l=document.getElementById('log'),h=`<div class="ln${rel?' r':''}${warn?' warn':''}">${t}</div>`;
 if(l.insertAdjacentHTML)l.insertAdjacentHTML('beforeend',h);else l.innerHTML+=h;
@@ -245,7 +251,7 @@ TR=(d.TR&&typeof d.TR==='object')?d.TR:freshTR();
 TECH=(d.TECH&&typeof d.TECH==='object')?d.TECH:{0:[0,0,0,0],1:[0,0,0,0],2:[0,0,0,0],3:[0,0,0,0]};FALL.forEach(f=>{if(!Array.isArray(TECH[f]))TECH[f]=[0,0,0,0]});RDQ=Array.isArray(d.RDQ)?d.RDQ:[];if(d.FR3)F[3].n=d.FR3;rainNext=!!d.rainNext;
 SCH=(d.SCH&&typeof d.SCH==='object')?d.SCH:{0:0,1:0,2:0,3:0};FALL.forEach(f=>{if(typeof SCH[f]!=='number')SCH[f]=0});MODT=(d.MODT&&typeof d.MODT==='object')?d.MODT:{0:[],1:[],2:[],3:[]};FALL.forEach(f=>{if(!Array.isArray(MODT[f]))MODT[f]=[]});MODQ=Array.isArray(d.MODQ)?d.MODQ:[];{const ft=freshTR();Object.keys(ft).forEach(k=>{if(!TR[k])TR[k]=ft[k]})}quest=d.quest||null;chron=Array.isArray(d.chron)?d.chron:[];
 fixOfficers();ensureLords();const bad=selfCheck(true);document.getElementById('log').innerHTML='';log(`已讀取${msg}（${d.t||''}）：你是「${F[me].n}」，${year}年${month}月。`);if(bad.length)log(`🔍 讀檔時自動修復了 ${bad.length} 項資料問題。`);turnStart=snapshot();draw();show()}
-function autoSave(){if(!autoOn||!C||me<0||quiet)return;if(ls.set(AKEY,snapshot()))document.getElementById('auto').textContent='自動存檔 '+new Date().toLocaleTimeString()}
+function autoSave(){if(!autoOn||!C||me<0||quiet||DEMO)return;if(ls.set(AKEY,snapshot()))document.getElementById('auto').textContent='自動存檔 '+new Date().toLocaleTimeString()}
 function toggleAuto(){autoOn=!autoOn;ls.set(SKEY,autoOn?'1':'0');updBtn();if(autoOn)autoSave();else document.getElementById('auto').textContent=''}
 const slotGet=i=>ls.get(KEY+i)||(i===1?ls.get('sangokushi_lite_save'):null);
 function slotInfo(i){const s=slotGet(i);if(!s)return '（空）';try{const d=JSON.parse(s);return `${d.t} ${F[d.me]?F[d.me].n:''} ${d.year}年${d.month}月`}catch(e){return '（損毀）'}}
@@ -264,7 +270,7 @@ function exportGame(){if(!C||me<0){alert('請先開始遊戲。');return}
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([snapshot()],{type:'application/json'}));a.download=`sangokushi_${year}_${month}.json`;a.click();log('已匯出存檔檔案。')}
 function importGame(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();
 r.onload=()=>{try{restore(r.result,'匯入檔案')}catch(e){alert('無法讀取檔案：'+e.message)}inp.value=''};r.readAsText(f)}
-function menu(){let h=`<b>劇本：</b><select id="sc">${SC.map((s,i)=>`<option value="${i}">${s.n}</option>`).join('')}</select>　<b>難度：</b><select id="df">${Object.keys(CFG.diff).map(k=>`<option value="${k}" ${k==='normal'?'selected':''}>${CFG.diff[k].n}</option>`).join('')}</select><br>請選擇勢力：<br><button onclick="start(0)">魏</button><button onclick="start(1)">蜀</button><button onclick="start(2)">吳</button><br><small>第一次玩？按上方「📖 說明」。開局前可先用「🛠 武將編輯」「⚙ 參數設定」調整名冊與規則。</small>`;
+function menu(){let h=`<b>劇本：</b><select id="sc">${SC.map((s,i)=>`<option value="${i}">${s.n}</option>`).join('')}</select>　<b>難度：</b><select id="df">${Object.keys(CFG.diff).map(k=>`<option value="${k}" ${k==='normal'?'selected':''}>${CFG.diff[k].n}</option>`).join('')}</select><br>請選擇勢力：<br><button onclick="start(0)">魏</button><button onclick="start(1)">蜀</button><button onclick="start(2)">吳</button><br><button onclick="startDemo()" style="margin-top:6px">🎬 觀戰演示（不用動手，看電腦對戰全程）</button><br><small>第一次玩？按上方「📖 說明」。開局前可先用「🛠 武將編輯」「⚙ 參數設定」調整名冊與規則。</small>`;
 const a=ls.get(AKEY);if(a){try{const d=JSON.parse(a);h+=`<hr>偵測到自動存檔（${d.t}，${F[d.me].n}，${d.year}年${d.month}月）<br><button onclick="loadAuto()">繼續上次遊戲</button>`}catch(e){}}
 document.getElementById('info').innerHTML=h;inMenu=true;panelApply()}
 function toMenu(){closeModal();C=null;O=null;sel=null;pend=null;over=false;document.getElementById('map').innerHTML='';document.getElementById('date').textContent='';menu()}
@@ -904,6 +910,30 @@ const n=prompt('武將姓名（最多4字）');if(!n)return;const p=prompt(`分�
 const [w,i,po]=p.split(/[,，\s]+/).map(Number);if([w,i,po].some(v=>!(v>=30&&v<=100))||w+i+po>CFG.customPoints){alert('能力值不合規定。');return}
 const city=(sel!==null&&C[sel].o===me)?C[sel]:C.find(c=>c.o===me);
 O.push({n:n.slice(0,4),war:w,int:i,pol:po,o:me,c:city.id,tr:'',loy:90,acted:false,found:false,dead:false,custom:true});customUsed=true;log(`✨ 自創武將「${n.slice(0,4)}」加入${city.n}！`);draw();show()}
+// ===== 觀戰演示（自動對戰・全程可看）=====
+let DEMO=false,demoTimer=null,demoSpeed=1500,demoPaused=false,demoMonths=0;
+function startDemo(){DEMO=true;const scEl=document.getElementById('sc'),dfEl=document.getElementById('df');
+if(scEl)scEl.value='0';if(dfEl)dfEl.value='normal';
+start(1);demoMonths=0;demoPaused=false;closeModal();
+document.getElementById('demoBar').style.display='flex';demoCap();
+log('🎬 觀戰演示開始：蜀漢由電腦操盤，你只管看——內政、出征、圍城、研發、自立都會在地圖與戰報上即時上演。',true);
+clearInterval(demoTimer);demoTimer=setInterval(demoTick,demoSpeed)}
+function demoTick(){if(!DEMO||demoPaused)return;
+if(!C||me<0){endDemo();return}
+if(over||demoMonths>=360){endDemo();return}
+aiDip(me);aiTurn(me);runMonth(false);demoMonths++;draw();demoCam();show();demoCap();
+if(over)endDemo()}
+function demoCam(){let t=null;const camp=AR.find(a=>a.sg&&!a.dead);if(camp)t=camp.to;
+if(t===null){const hot=C.find(c=>c.ash===turn);if(hot)t=hot.id}
+if(t===null&&O[lord[me]]&&!O[lord[me]].dead)t=O[lord[me]].c;
+if(t!==null&&t!==sel)clickCity(t)}
+function demoCap(){const el=document.getElementById('demoTxt');if(!el||!C)return;
+el.textContent=`🎬 觀戰中：${year}年${month}月（第 ${demoMonths} 個月）　魏 ${C.filter(c=>c.o===0).length} 城・蜀 ${C.filter(c=>c.o===1).length} 城・吳 ${C.filter(c=>c.o===2).length} 城${alive(3)?`・${F[3].n} ${C.filter(c=>c.o===3).length} 城`:''}`}
+function demoPause(){demoPaused=!demoPaused;const b=document.getElementById('demoPause');if(b)b.textContent=demoPaused?'▶ 繼續':'⏸ 暫停'}
+function demoSpeedToggle(){demoSpeed=demoSpeed===1500?700:demoSpeed===700?2600:1500;const b=document.getElementById('demoSpd');if(b)b.textContent='速度：'+(demoSpeed===700?'快':demoSpeed===2600?'慢':'中');clearInterval(demoTimer);demoTimer=setInterval(demoTick,demoSpeed)}
+function endDemo(){if(demoTimer)clearInterval(demoTimer);demoTimer=null;DEMO=false;const b=document.getElementById('demoBar');if(b)b.style.display='none';
+if(C&&!over)log('🎬 觀戰演示結束。',true)}
+function exitDemo(){endDemo();toMenu()}
 // ===== 模擬與自動平衡 =====
 function sandbox(fn){const bak=(C&&me>=0)?snapshot():null,qv=quiet;quiet=true;let r;try{r=fn()}finally{quiet=qv}
 if(bak)restore(bak,'模擬前的進度');else{C=null;O=null;me=-1;if(typeof document!=='undefined')menu()}return r}

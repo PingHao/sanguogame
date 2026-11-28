@@ -209,3 +209,9 @@
 - 火器兵 = 兵种索引 3：ADV 矩阵扩成 4×4（火剋步、騎剋火）；雨天攻 ×0.6、守 ×0.75（看 weather 不要看 wx）；連發火銃再 +20%。bestUnit(t,f) 多了势力参数（未研發火藥不推荐火器，同分时火器优先 .02）。守军兵种仍只有 0~2（UNIT0），unit=3 仅自检放行。
 - 过场动画：cine() 已支持 .mp4 源（video 标签 object-fit:cover，沿用余烬粒子+字幕+6.3 秒自动关）；素材 img/cine_forge.mp4（基础研发完成，RDQ 钩子）、img/cine_lab.mp4（近代科技完成，MODQ 钩子），只对玩家势力播（cine 自带 quiet/autopilot 守卫）。生成源图在 ~/workspace/sanguogame-assets/，ffmpeg 854w/crf30 压到 ~1MB。
 - 测试：test16.js（14 项：興學/门槛/队列/鐵道折时/雨天火器/陷城失学者/存档往返）+ test15 + harness 全绿；winRates 仍在带内（近代科技成型晚，对 AI 模拟胜率影响有限）。
+
+## v17（2026-11-27）— 观战演示（Ping：模拟只有结果没意思，要有过程）
+- 主菜单新增「🎬 觀戰演示」：startDemo() 以蜀开局（190/普通），setInterval 每 1.5 秒推进一个月（aiDip(me)+aiTurn(me)+runMonth(false) 后手动 draw/show），镜头 demoCam 自动跟随（围城城 > 本月战场 ash > 君主所在城）。底部 demoBar 显示年月与各势力城数，可暂停/变速（快 0.7s/中 1.5s/慢 2.6s）/结束；统一或 360 个月自动停。
+- DEMO 全局标志三处联动，缺一不可：autoSave() 在 DEMO 时跳过（演示局不污染玩家自动存档——startDemo 必须先置 DEMO=true 再 start()）；ask() 在 DEMO 时直接取默认值（拦截询问、外交提案的 confirm 不会卡住演示）；demoTick 有 !C 守卫（玩家中途回主菜单时自动收尾）。
+- 与「🧪 模擬測試」的分工：simulate/winRates 是无画面的平衡统计工具（保留）；观战是给人看的过程。EVQ 在演示中只入队不弹窗（runMonth(false) 不调 showEvChoice），无碍。
+- 测试：test17.js（9 项：启动/推进 80 月/暂停/恢复/selfCheck/存档不污染/收尾）+ 既有全部测试全绿。
