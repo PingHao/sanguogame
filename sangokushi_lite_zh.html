@@ -299,7 +299,7 @@ function updBtn(){document.getElementById('tg').textContent='自動存檔：'+(a
 function toggleFilter(){document.getElementById('log').classList.toggle('mine')}
 function showModal(h){document.getElementById('mbox').innerHTML=h;document.getElementById('modal').style.display='flex'}
 function closeModal(){document.getElementById('modal').style.display='none'}
-if(typeof document.addEventListener==='function')document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+if(typeof document.addEventListener==='function')document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();else if((e.code==='Space'||e.key===' ')&&typeof C!=='undefined'&&C&&!over&&!PERS&&!autopilot){const m=document.getElementById('modal'),t=e.target;if(m&&m.style.display!=='flex'&&!(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'))){e.preventDefault();if(typeof gatePending!=='undefined'&&gatePending)sgsApprove();else endTurn()}}});
 const alive=f=>C.some(c=>c.o===f);
 const offs=(c,o)=>O.filter(x=>x.c===c&&x.o===o&&!x.dead&&!x.mv&&!x.army&&x.cap===undefined&&!x.pers);
 const isLord=x=>x.o>=0&&lord[x.o]!==undefined&&O[lord[x.o]]===x;
@@ -813,7 +813,7 @@ const ACH=[
 {k:'gen2',n:'薪火相傳',d:'立志傳位給子女，開啟第二代'}];
 function achSet(){try{return new Set(JSON.parse(localStorage.getItem('sg_ach_v1')||'[]'))}catch(e){return new Set()}}
 function unlockAch(k){const s=achSet();if(s.has(k))return;s.add(k);try{localStorage.setItem('sg_ach_v1',JSON.stringify([...s]))}catch(e){}
-const a=ACH.find(x=>x.k===k);if(a)log('🏆 成就達成：【'+a.n+'】——'+a.d,true)}
+const a=ACH.find(x=>x.k===k);if(a){log('🏆 成就達成：【'+a.n+'】——'+a.d,true);flashSay('🏆 成就達成：【'+a.n+'】')}}
 function openAch(){const s=achSet();showModal('<h3>🏆 成就（'+s.size+' / '+ACH.length+'）</h3><div style="line-height:2;max-width:520px">'+ACH.map(a=>(s.has(a.k)?'✅':'🔒')+' <b>'+a.n+'</b>——'+a.d).join('<br>')+'</div><br><button onclick="closeModal()">關閉</button>')}
 // ===== 劇本編輯器 =====
 let ED=null,EDLOADED=false;
@@ -1222,14 +1222,15 @@ showModal(`<h3>🚚 輸送：${from.n} → ${to.n}</h3>
 <div style="margin-top:8px">快捷比例：${[['四分之一',.25],['半數',.5],['四分之三',.75],['全部',1]].map(([s,v])=>`<button onclick="trFrac(${v})">${s}</button>`).join(' ')}</div>
 ${[['g','金'],['f','糧'],['t','兵']].map(([k,lab])=>`<div style="margin-top:8px">${lab}：<input type="range" id="trR${k}" min="0" max="${k==='t'?Math.max(0,Math.floor(from.troops)-100):Math.floor(from[k==='g'?'gold':'food'])}" step="10" value="${trUI[k]}" oninput="trSet('${k}',this.value)" style="width:50%;vertical-align:middle"> <b id="trV${k}">${trUI[k]}</b></div>`).join('')}
 <div style="margin-top:4px"><small>兵力最多送出「全兵 − 100 守軍」；金、糧、兵也可分別拖動。</small></div>
-<div style="margin-top:12px"><button onclick="trGo()" style="font-weight:bold">輸送</button> <button onclick="trCancel()">取消</button></div>`)}
-function trPaint(){if(!trUI)return;['g','f','t'].forEach(k=>{const r=document.getElementById('trR'+k);if(r)r.value=trUI[k];const v=document.getElementById('trV'+k);if(v)v.textContent=trUI[k]})}
+<div id="trSum" style="margin-top:8px"></div><div id="trMsg" style="color:#f77;min-height:1.2em;margin-top:4px"></div><div style="margin-top:8px"><button onclick="trGo()" style="font-weight:bold">輸送</button> <button onclick="trCancel()">取消</button></div>`)}
+function trPaint(){if(!trUI)return;['g','f','t'].forEach(k=>{const r=document.getElementById('trR'+k);if(r)r.value=trUI[k];const v=document.getElementById('trV'+k);if(v)v.textContent=trUI[k]});const s=document.getElementById('trSum');if(s){const from=C[trUI.from],to=C[trUI.to],mo=pathLen(from.id,to.id,me);s.innerHTML=`路程 <b>${mo} 個月</b>${mo<=1?'（即刻送達）':''}｜送出後 ${from.n} 剩：金 ${Math.floor(from.gold)-trUI.g}、糧 ${Math.floor(from.food)-trUI.f}、兵 ${Math.floor(from.troops)-trUI.t}`}}
 function trSet(k,v){if(trUI){trUI[k]=parseInt(v)||0;trPaint()}}
 function trFrac(fr){if(!trUI)return;const from=C[trUI.from];trUI.g=Math.floor(from.gold*fr);trUI.f=Math.floor(from.food*fr);trUI.t=fr===1?Math.max(0,from.troops-100):Math.floor(from.troops*fr);trPaint()}
 function trCancel(){trUI=null;closeModal()}
 function trGo(){if(!trUI)return;const o=O[trUI.oi],from=C[trUI.from],to=C[trUI.to];
-if(!o||o.dead||o.acted||o.c!==from.id||to.o!==me){trCancel();draw();show();return}
+if(!o||o.dead||o.acted||o.c!==from.id||to.o!==me){flashSay('🚚 押運武將已不可用，輸送取消。');trCancel();draw();show();return}
 const g=Math.min(trUI.g,Math.floor(from.gold)),f=Math.min(trUI.f,Math.floor(from.food)),t=Math.min(trUI.t,Math.max(0,Math.floor(from.troops)-100));
+if(g+f+t<=0){const m=document.getElementById('trMsg');if(m)m.textContent='⚠ 至少要輸送一項物資——全為 0 等於白跑一趟，還白白耗掉武將一個月。';return}
 from.gold-=g;from.food-=f;from.troops-=t;trUI=null;closeModal();
 const tmo=pathLen(from.id,to.id,me);
 if(tmo<=1){to.gold+=g;to.food+=f;to.troops+=t;done(o,`${o.n}將物資與兵力（金 ${g}、糧 ${f}、兵 ${t}）輸送至${to.n}。`)}
@@ -1363,21 +1364,22 @@ offs(c.id,me).filter(x=>!x.acted).forEach(x=>{const m=domestic(c,x,me,true);if(m
 function toggleDeleg(i){C[i].auto=!C[i].auto;log(`${C[i].n}委任內政：${C[i].auto?'開（結束回合時自動處理，含徵兵防守與賞賜）':'關'}`);draw();show()}
 function delegAll(){if(!C||me<0)return;const mine=C.filter(c=>c.o===me),on=!mine.every(c=>c.auto);mine.forEach(c=>c.auto=on);log(`全部城池委任內政：${on?'開':'關'}。`);draw();show()}
 function autoNow(i){const c=C[i];let k=0;offs(i,me).filter(x=>!x.acted).forEach(x=>{const m=domestic(c,x,me,true);if(m){k++;log(`🗂 ${c.n}：${x.n}${m}。`)}});if(!k)log('沒有可處理的內政。');draw();show()}
-function dipPanel(){if(!C||me<0)return;let h=`<h3>外交</h3>本月剩餘外交次數：${dipLeft}（贈禮 ${CFG.cost.gift} 金，同盟需好感 ≥ 40）<br>`;
+let DIPMSG='';function dipSay(m){DIPMSG=m;flashSay(m)}function dipRefresh(){const m=document.getElementById('modal');if(m&&m.style.display==='flex')dipPanel()}
+function dipPanel(){if(!C||me<0)return;let h=`<h3>外交</h3>本月剩餘外交次數：${dipLeft}（贈禮 ${CFG.cost.gift} 金，同盟需好感 ≥ 40）<br>${DIPMSG?'<div style="background:linear-gradient(180deg,#e8c97a,#c9a44e);color:#3a2a12;border-radius:10px;padding:8px 12px;margin:8px 0;line-height:1.7">'+DIPMSG+'</div>':''}`;
 FALL.filter(g=>g!==me&&alive(g)).forEach(g=>{const d=dip(me,g);
 h+=`<div class="off"><b style="color:${F[g].c}">${F[g].n}</b>　${dipText(g)}　國力 ${power(g)|0}（我 ${power(me)|0}）　經濟 ${Math.round(ecoPower(g))}（我 ${Math.round(ecoPower(me))}）<br><button onclick="dipAct(${g},'gift')">贈禮</button><button onclick="dipAct(${g},'truce')" ${d.s!==0?'disabled':''}>提議停戰</button><button onclick="dipAct(${g},'ally')" ${d.s===2?'disabled':''}>提議同盟</button><button onclick="dipAct(${g},'break')" ${d.s===0?'disabled':''}>破棄條約</button>${EMB[me+'>'+g]?`<button onclick="dipAct(${g},'lift')">解除禁運</button>`:d.s!==2?(ecoPower(me)>=ecoPower(g)*1.5?`<button onclick="dipAct(${g},'embargo')">禁運</button>`:`<button disabled>禁運（經濟總量需達對方 1.5 倍）</button>`):''}${EMB[g+'>'+me]?`<button onclick="dipAct(${g},'appease')">送禮求和（解禁運）</button>`:''}</div>`});
 showModal(h+'<button onclick="closeModal()">關閉</button>')}
-function dipAct(g,k){recHuman({type:'dip',action:k,target:g,targetName:F[g]?F[g].n:''});const d=dip(me,g);
-if(k==='break'){if(!confirm('破棄條約會大幅降低好感，確定？'))return;setDip(me,g,0,0);favAdd(me,g,-30);log(`你破棄了與${F[g].n}的條約。`)}
+function dipAct(g,k){recHuman({type:'dip',action:k,target:g,targetName:F[g]?F[g].n:''});const d=dip(me,g);const bq=logSeq;
+if(k==='break'){if(!ask(()=>confirm('破棄條約會大幅降低好感，確定？'),false))return;setDip(me,g,0,0);favAdd(me,g,-30);log(`你破棄了與${F[g].n}的條約。`)}
 else if(k==='lift'){delete EMB[me+'>'+g];log(`你解除了對${F[g].n}的禁運。`)}
-else{if(dipLeft<=0){alert('本月外交次數已用完。');return}
-if(k==='gift'){const c=C.filter(c=>c.o===me).sort((a,b)=>b.gold-a.gold)[0];if(!c||c.gold<CFG.cost.gift){alert('金不足。');return}c.gold-=CFG.cost.gift;favAdd(me,g,O.some(x=>x.o===me&&!x.dead&&(x.tr==='制衡'||x.tr==='榻上策'))?18:12);dipLeft--;log(`🎁 贈禮給${F[g].n}，好感上升。`)}
+else{if(dipLeft<=0){dipSay('本月外交次數已用完。');dipRefresh();return}
+if(k==='gift'){const c=C.filter(c=>c.o===me).sort((a,b)=>b.gold-a.gold)[0];if(!c||c.gold<CFG.cost.gift){dipSay('金不足（贈禮需 '+CFG.cost.gift+' 金）。');dipRefresh();return}c.gold-=CFG.cost.gift;favAdd(me,g,O.some(x=>x.o===me&&!x.dead&&(x.tr==='制衡'||x.tr==='榻上策'))?18:12);dipLeft--;log(`🎁 贈禮給${F[g].n}，好感上升。`)}
 if(k==='truce'){dipLeft--;if(R()<.2+d.fav/150+(power(g)<power(me)?.15:-.05)){setDip(me,g,1,CFG.truceMonths);favAdd(me,g,5);log(`🕊 ${F[g].n}同意停戰 ${CFG.truceMonths} 個月。`)}else{favAdd(me,g,-2);log(`${F[g].n}拒絕了停戰。`)}}
-if(k==='ally'){if(d.fav<40){alert('好感不足 40，對方不考慮同盟。');return}dipLeft--;const common=[0,1,2].some(h=>h!==me&&h!==g&&alive(h)&&atWar(me,h)&&atWar(g,h));
+if(k==='ally'){if(d.fav<40){dipSay('好感不足 40，對方不考慮同盟。');dipRefresh();return}dipLeft--;const common=[0,1,2].some(h=>h!==me&&h!==g&&alive(h)&&atWar(me,h)&&atWar(g,h));
 if(R()<.1+d.fav/140+(common?.2:0)){setDip(me,g,2,0);favAdd(me,g,8);log(`🤝 與${F[g].n}締結同盟！`)}else{favAdd(me,g,-3);log(`${F[g].n}拒絕了同盟。`)}}}
 if(k==='embargo'){if(EMB[me+'>'+g])log('已在禁運中。');else if(d.s===2)log('同盟不可禁運，請先破棄同盟。');else if(ecoPower(me)<ecoPower(g)*1.5)log('經濟總量不足：禁運要傷人，自己的經濟總量（'+Math.round(ecoPower(me))+'）至少得是對方（'+Math.round(ecoPower(g))+'）的 1.5 倍——貿易不夠發達，禁了也白禁。');else{EMB[me+'>'+g]=1;if(d.s===1)setDip(me,g,0,0);favAdd(me,g,-15);dipLeft--;log(`⛓ 你對${F[g].n}宣佈禁運——其所有城池商業收入減四成，好感每月下降。`)}}
-if(k==='appease'){if(!EMB[g+'>'+me])log('對方並未禁運你。');else{const c=C.filter(c=>c.o===me).sort((a,b)=>b.gold-a.gold)[0];if(!c||c.gold<CFG.cost.gift*2){alert('金不足（需 '+(CFG.cost.gift*2)+'）。');return}c.gold-=CFG.cost.gift*2;delete EMB[g+'>'+me];favAdd(me,g,12);dipLeft--;log(`🕊 你遣使送禮，${F[g].n}解除了禁運。`)}}
-draw();dipPanel()}
+if(k==='appease'){if(!EMB[g+'>'+me])log('對方並未禁運你。');else{const c=C.filter(c=>c.o===me).sort((a,b)=>b.gold-a.gold)[0];if(!c||c.gold<CFG.cost.gift*2){dipSay('金不足（需 '+(CFG.cost.gift*2)+'）。');dipRefresh();return}c.gold-=CFG.cost.gift*2;delete EMB[g+'>'+me];favAdd(me,g,12);dipLeft--;log(`🕊 你遣使送禮，${F[g].n}解除了禁運。`)}}
+if(logSeq!==bq)DIPMSG=lastLog;draw();dipRefresh()}
 function propose(f,g,kind){const key=f+'>'+g+kind;if(turn-(propAt[key]===undefined?-99:propAt[key])<6)return;propAt[key]=turn;
 if(CTRL[g]==='agent'){INBOX[g].push({id:++inboxSeq,from:f,kind,turn});log(`📨 ${F[f].n}向${F[g].n}提出${kind==='truce'?'停戰':'結盟'}提議（待其決策者回覆）。`,f===me);return}
 const ok=(g===me&&!autopilot)?ask(()=>confirm(`${F[f].n}軍請求${kind==='truce'?'停戰 '+CFG.truceMonths+' 個月':'結為同盟（共同對付第三方）'}，是否接受？`),false):R()<.5;
@@ -1421,7 +1423,8 @@ if(front){free().filter(x=>x.int>=75).forEach(x=>{if(c.gold>=CFG.cost.fire&&R()<
 flog(f,`${c.n}：${x.n}對${t.n}（${F[t.o].n}）施火計──${fire(x,t)}`,t.o===me,t.o===me)}})}
 free().forEach(x=>{const m=domestic(c,x,f,false);if(m)flog(f,`${c.n}：${x.n}${m}。`,false);else idle++})});
 if(idle)flog(f,`另有 ${idle} 名武將按兵不動。`,false)}
-const stat=()=>FALL.map(f=>({c:C.filter(c=>c.o===f).length,t:C.filter(c=>c.o===f).reduce((s,c)=>s+c.troops,0),g:C.filter(c=>c.o===f).reduce((s,c)=>s+c.gold,0)}));
+const stat=()=>FALL.map(f=>({c:C.filter(c=>c.o===f).length,t:C.filter(c=>c.o===f).reduce((s,c)=>s+c.troops,0),g:C.filter(c=>c.o===f).reduce((s,c)=>s+c.gold,0),f:C.filter(c=>c.o===f).reduce((s,c)=>s+c.food,0)}));
+function monthHeads(f0){return FEED.filter(e=>e.n>f0).map(e=>e.text).filter(t=>t.includes('【'+F[me].n+'】')||/⚔|🏯|🔥|📈|🏆|⚠|攻陷|失守|來投|歸順|加入你的麾下/.test(t)).filter((t,i,a)=>a.indexOf(t)===i).slice(0,6)}
 function economy(){ecoEmbargoTick();coalitionTick();if(month===1)C.forEach(c=>{if(c.spec==='shu'&&alive(c.o))SCH[c.o]=Math.min(30,(SCH[c.o]||0)+1)});C.forEach(c=>{if(c.ecoC>0){c.ecoC--;c.order=Math.max(0,c.order-1)}if(c.ecoB>0)c.ecoB--;const mult=(me>=0&&c.o!==me)?CFG.diff[diff].inc:1,wz=offs(c.id,c.o).some(x=>x.tr==='王佐')?1.25:1;
 if(month===7){let inc=c.com*CFG.econ.gold*c.order/100*mult*wz*modeInc(c.o)*specMul(c,'gold')*govMul(c)*(isSupplied(c)?1:.85);if(c.ecoB>0)inc=0;else{if(c.ecoC>0)inc*=.5;if(embargoed(c.o))inc*=.6}c.gold+=inc|0}if(month===10)c.food+=(c.farm*CFG.econ.food*c.order/100*mult*modeInc(c.o)*specMul(c,'food')*govMul(c)*(isSupplied(c)?1:.85))|0;
 c.food-=c.troops/CFG.econ.upkeep;if(c.food<0){c.food=0;c.troops*=.9;lowerOrder(c,5)}
@@ -1660,16 +1663,16 @@ if(R()<CFG.eventRate){const c=rnd(C),k=rnd(['蝗災','瘟疫','豐收','商隊',
 if(EVCHOICE[k]&&c.o===me&&me>=0&&!quiet&&!autopilot){EVQ.push({k,c:c.id});log(`🌪 ${c.n}發生「${k}」——待你裁決。`,true)}
 else applyEvent(k,c,-1)}}
 function endTurn(){if(over||!C||me<0)return;pend=null;
-const idle=O.filter(x=>x.o===me&&!x.dead&&!x.acted&&!x.mv&&!x.army&&x.cap===undefined&&!C[x.c].auto).length;if(idle&&!confirm(`還有 ${idle} 位武將尚未行動，確定結束回合？`))return;
+const idle=O.filter(x=>x.o===me&&!x.dead&&!x.acted&&!x.mv&&!x.army&&x.cap===undefined&&!C[x.c].auto).length;if(idle&&!ask(()=>confirm(`還有 ${idle} 位武將尚未行動，確定結束回合？`),true))return;
 C.filter(c=>c.o===me&&c.auto).forEach(delegRun);runMonth(true)}
-function runMonth(withUI){const before=stat();log(`<span class="hd">=== ${year}年${month}月　電腦行動 ===</span>`);
+function runMonth(withUI){const before=stat(),f0=FEEDN;log(`<span class="hd">=== ${year}年${month}月　電腦行動 ===</span>`);
 FALL.filter(f=>me<0||CTRL[f]==='ai').forEach(f=>{if(alive(f)){aiDip(f);aiTurn(f)}});
 economy();O.forEach(o=>o.acted=false);monthly();ensureLords();DIPB={0:CFG.dipPerMonth,1:CFG.dipPerMonth,2:CFG.dipPerMonth,3:CFG.dipPerMonth};
 log(`<span class="hd">--- ${year}年${month}月（你的回合）天氣：${wind>0?'東風':weather} ---</span>`);checkEnd();
 if(!withUI||quiet)return;const after=stat();draw();show();
-let h=`<h3>${year}年${month}月 回合摘要</h3><table><tr><th>勢力</th><th>城池</th><th>兵力</th><th>金</th></tr>`;
+let h=`<h3>${year}年${month}月 回合摘要</h3><table><tr><th>勢力</th><th>城池</th><th>兵力</th><th>金</th><th>糧</th></tr>`;
 FALL.forEach(f=>{if(f===3&&!before[f].c&&!after[f].c)return;const a=before[f],b=after[f],d=(x,y)=>{const v=Math.round(y-x);return `${Math.round(y)}<small style="color:${v>=0?'#7f7':'#f77'}">(${v>=0?'+':''}${v})</small>`};
-h+=`<tr><td style="color:${F[f].c}">${F[f].n}${f===me?'（你）':''}</td><td>${d(a.c,b.c)}</td><td>${d(a.t,b.t)}</td><td>${d(a.g,b.g)}</td></tr>`});
+h+=`<tr><td style="color:${F[f].c}">${F[f].n}${f===me?'（你）':''}</td><td>${d(a.c,b.c)}</td><td>${d(a.t,b.t)}</td><td>${d(a.g,b.g)}</td><td>${d(a.f,b.f)}</td></tr>`});const heads=monthHeads(f0);if(heads.length)h+='</table><div style="text-align:left;line-height:1.8;margin-top:8px"><b>📰 本月大事（與你相關）</b><br>'+heads.join('<br>')+'</div><table style="display:none"><tr><td>';
 if(!over)showModal(h+'</table><br>詳細請看戰報。<br><button onclick="closeModal()">確定</button>');turnStart=snapshot();autoSave();if(EVQ.length)showEvChoice()}
 function autoplay(){if(!C||me<0||over)return;
 showModal(`<h3>🤖 託管（由電腦代替你行動）</h3><div>${[1,2,3,6,9,12].map(n=>`<button onclick="autoRun(${n})">${n} 個月</button>`).join(' ')}</div><div style="margin-top:12px"><button onclick="closeModal()">取消</button></div>`)}
@@ -1754,7 +1757,7 @@ function sgsOfficer(x){const st=x.dead?'陣亡':x.cap!==undefined?'俘虜（被 
 return{i:O.indexOf(x),n:x.n,f:x.o,c:x.c,war:x.war,int:x.int,pol:x.pol,loy:x.loy,tr:x.tr,age:Math.max(1,year-(x.birth||190)+1),amb:x.amb||0,xp:x.xp||0,item:itemOf(O.indexOf(x)),status:st}}
 function sgsState(f){if(!C)return{started:false};const pf=f===undefined?me:f,camps=AR.filter(a=>a.sg&&!a.dead);
 const campOf=id=>camps.find(a=>a.to===id);
-return{started:true,version:'37',ver:SGSVER,scores:(typeof scoreTable==='function'?scoreTable():[]),pers:(typeof PERS!=='undefined'&&PERS&&O&&O[PERS.who])?{who:PERS.who,name:O[PERS.who].n,faction:O[PERS.who].o,rank:persRank(),merit:PERS.merit,fame:PERS.fame,gold:PERS.gold,skills:PERS.skills,bond:PERS.bond,acted:PERS.acted,mission:PERS.mission,spouse:PERS.spouse?PERS.spouse.n:null,children:(PERS.children||[]).length,storiesDone:(PERS.storyDone||[]).length,cargo:PERS.cargo||{},profit:Math.floor(PERS.profit||0)}:null,year,month,season:SEASON[month-1],weather,wind,turn,over,winner:over?(FALL.find(alive)!==undefined?FALL.find(alive):null):null,
+return{started:true,version:'38',ver:SGSVER,scores:(typeof scoreTable==='function'?scoreTable():[]),pers:(typeof PERS!=='undefined'&&PERS&&O&&O[PERS.who])?{who:PERS.who,name:O[PERS.who].n,faction:O[PERS.who].o,rank:persRank(),merit:PERS.merit,fame:PERS.fame,gold:PERS.gold,skills:PERS.skills,bond:PERS.bond,acted:PERS.acted,mission:PERS.mission,spouse:PERS.spouse?PERS.spouse.n:null,children:(PERS.children||[]).length,storiesDone:(PERS.storyDone||[]).length,cargo:PERS.cargo||{},profit:Math.floor(PERS.profit||0)}:null,year,month,season:SEASON[month-1],weather,wind,turn,over,winner:over?(FALL.find(alive)!==undefined?FALL.find(alive):null):null,
 you:pf,control:{...CTRL},dipLeft:DIPB[pf],embargoes:Object.keys(EMB),
 factions:FALL.filter(alive).map(g=>({f:g,n:F[g].n,cities:C.filter(c=>c.o===g).length,troops:C.filter(c=>c.o===g).reduce((s,c)=>s+Math.floor(c.troops),0),gold:C.filter(c=>c.o===g).reduce((s,c)=>s+Math.floor(c.gold),0),food:C.filter(c=>c.o===g).reduce((s,c)=>s+Math.floor(c.food),0),eco:Math.round(ecoPower(g)),mode:MODE[g],scholars:SCH[g],tech:TECH[g].slice(),modern:MODTECH.filter(m=>hasMod(g,m.k)).map(m=>m.k),lord:O[lord[g]]?O[lord[g]].n:null,control:CTRL[g]})),
 cities:C.map(c=>({id:c.id,n:c.n,o:c.o,ownerName:F[c.o].n,troops:Math.floor(c.troops),gold:Math.floor(c.gold),food:Math.floor(c.food),farm:c.farm,com:c.com,order:c.order,mor:c.mor,unit:c.unit,terr:c.terr,auto:!!c.auto,adj:c.adj.slice(),besiegedBy:campOf(c.id)?campOf(c.id).f:null,campTroops:campOf(c.id)?Math.floor(campOf(c.id).n):0,officers:offs(c.id,c.o).map(x=>x.n)})),
@@ -1857,7 +1860,8 @@ act 回傳 {ok:true, messages:[新戰報], state} 或 {ok:false, error}。ok 只
 純文字接入（推薦）：先跑 examples/bridge.py，再在主控台執行 SGS.bridge('http://127.0.0.1:8753')，Agent 只要用 HTTP 讀純文字、回純文字即可，不需要瀏覽器工具（見 AGENT_API.md）。SGS.text(勢力) 可直接讀文字版局勢。
 注意：所有 Agent 必須共用同一個頁面實例（同一個瀏覽器分頁）；另開視窗是另一局。隨機事件抉擇只屬於相機（人類）勢力。
 立志模式（扮演單一武將的養成玩法）：主選單 persSetup() 開局選角後，state.pers 是主角狀態（功績/名聲/技能/主命）；act({type:'pers',act:'train'|'visit'|'move'|'serve'|'resign'|'mgen'|'mexec'|'rise'|'advance',skill/officer/city}) 操作主角，每月一動，advance 推進世界。自立成功後 PERS 結束，遊戲轉為操控自立勢力（me=3）。立志深化（v27）：可結婚成家（act:'marry'，lady 傳 LADIES 名、或 officer 傳貂蟬序號且親密≥85），子女成年（14 歲）後自動成為武將；名將有專屬劇情（如趙雲長坂坡），觸發時 state.pers 不變、advance 對 Agent 自動選第一個選項，人類則在面板抉擇。
-多人協作（v30）：state 帶 ver（局勢版本）與 scores（計分表）；act 可帶 ver，版本不符會被拒（stale）並回最新 state——據此決策才不會對著舊局勢下令。批量下令：act({type:'batch',actions:[...]}) 一次送出整月指令（上限 60）。回合屏障：有 ≥2 個 agent 勢力時，advance() 先等待所有 agent 勢力呼叫 SGS.ready(f)（或橋 /cmd {"cmd":"ready","f":n}）才結算，逾時預設 120 秒（SGS.barrier(秒) 可調、0 為無限等）。事件饋送：SGS.feed(since) / 橋 {"cmd":"feed","since":n} 讀上次之後的全部戰報（帶 cursor）。Agent 通信：act({type:'mail',to:勢力,text}) 寄信，SGS.mailbox(f) / 橋 {"cmd":"mailbox"} 讀取（讀後清空）。計分：SGS.score()（城100＋兵/10＋金/5＋糧/10＋將15＋科技40/級＋學者10），供限時賽判定。窗口內結果（v37）：軍師面板裡點「採納」，執行結果直接以金色橫幅顯示在面板頂部（採納全部會逐項列出），不再只丟到被彈窗遮住的角落日誌——比照出征窗口（v35）的原則：命令的結果必須在下命令的窗口裡看得見。面板外（城池面板）採納則以醒目橫幅播報結果。
+多人協作（v30）：state 帶 ver（局勢版本）與 scores（計分表）；act 可帶 ver，版本不符會被拒（stale）並回最新 state——據此決策才不會對著舊局勢下令。批量下令：act({type:'batch',actions:[...]}) 一次送出整月指令（上限 60）。回合屏障：有 ≥2 個 agent 勢力時，advance() 先等待所有 agent 勢力呼叫 SGS.ready(f)（或橋 /cmd {"cmd":"ready","f":n}）才結算，逾時預設 120 秒（SGS.barrier(秒) 可調、0 為無限等）。事件饋送：SGS.feed(since) / 橋 {"cmd":"feed","since":n} 讀上次之後的全部戰報（帶 cursor）。Agent 通信：act({type:'mail',to:勢力,text}) 寄信，SGS.mailbox(f) / 橋 {"cmd":"mailbox"} 讀取（讀後清空）。計分：SGS.score()（城100＋兵/10＋金/5＋糧/10＋將15＋科技40/級＋學者10），供限時賽判定。操作減負＋回饋（v38）：空格鍵結束回合（彈窗開著、打字時不觸發）；輸送窗口即時顯示路程與送出後餘量，空輸送會被攔下、不再白耗武將一個月；外交的結果與失敗原因直接顯示在外交面板頂部（金色橫幅），不再跳瀏覽器彈窗；成就達成有醒目播報；回合摘要新增糧食變化與「本月大事」（與你有關的戰事、攻陷、成長一目了然）。另修：外交動作改走防凍結包裝，Agent 經 SGS 用外交不再卡死頁面。
+窗口內結果（v37）：軍師面板裡點「採納」，執行結果直接以金色橫幅顯示在面板頂部（採納全部會逐項列出），不再只丟到被彈窗遮住的角落日誌——比照出征窗口（v35）的原則：命令的結果必須在下命令的窗口裡看得見。面板外（城池面板）採納則以醒目橫幅播報結果。
 軍師進言（v36）：每勢力一位軍師（預設由全勢力智力最高者擔任，可在「🪶 軍師」面板更換任命）。他對你每一座城發表建議：民心危機、糧荒、強敵壓境、忠誠浮動、在野人才、農商落後、出征機會、流言目標、委任減負……每條建議都有「採納」按鈕，一鍵執行（自動派最合適的武將）；面板底部「採納全部」一次處理內政類建議（出征／輸送／外交仍需你單獨確認）——主打減少每月逐城點按的煩瑣。選城時右側面板也會顯示該城的進言。建議品質由軍師智力決定：智≥88 基本是最優解；70+ 大方向可信；52+ 優先級常排錯；更低的可能自信滿滿地出餿主意（例如叫你去打最強的鄰城）——面板會寫明他的成色，自己判斷。敵軍逼近你的城、存糧將盡時，軍師會主動跳出急報。立志模式無軍師（你不是君主）。
 三項實測修正（v35）：① 點地圖上的部隊／輸送標記，詳情直接顯示在右側面板（不再彈窗），點城池或「‹ 城池」返回。② 流言改版：不能對本勢力城池，可對任何其他城池（不限相鄰、不限交戰狀態），代價是移動成本——武將喬裝潛行前往（路程按地圖距離計算），抵達時才散布流言，之後返程，往返月數就是成本。③ 出征窗口會在窗口內即時提示兵糧不足（拖動兵力時就標紅），兵糧不夠時出擊不會執行、原因就寫在窗口裡，不再默默無反應；金不足改無計略出擊也會跳出醒目提示。
 部隊資訊與行動紀錄（v34）：地圖上的部隊標記（軍／圍）與輸送隊標記（運）都可以點，彈出將領、兵力、兵種、陣形、士氣、路線與剩餘月數。你在遊戲裡的每一步行動（武將指令、立志行動、外交、俘虜處置）都會自動錄進對局紀錄——不只是 Agent 的對局；「紀錄」分頁有兩個匯出鈕：📼 匯出紀錄（JSON 全量，可用 examples/analyze.py 回放）、📜 匯出戰報（Markdown 文字，按月排好你的指令與戰報）。存檔是「現在的狀態」，紀錄是「全程做過什麼」，兩者不同。
@@ -1865,7 +1869,7 @@ act 回傳 {ok:true, messages:[新戰報], state} 或 {ok:false, error}。ok 只
 無頭模式（v32）：連上文字橋自動開啟 AGENTMODE——跳過 draw()/show() 整圖重繪（邏輯不變），無頭對局大幅加速；SGS.headless(false) 可恢復觀戰畫面。
 對局錄影（v31）：每局自動全程記錄——開局種子/劇本、每筆 Agent 指令（sgsAct，含成敗）、每月結算快照（計分、各城歸屬與兵力、當月全部戰報）。SGS.record() 或橋 {"cmd":"record"} 取得整份 JSON；每月結算同步存 localStorage 'sg_last_record'，頁面重整不丟。賽後可用 examples/analyze.py 做文字復盤，或把 JSON 直接餵給 Agent 分析。
 經橋認領勢力會取得 token，之後 /act 與 act/mail/ready 類 /cmd 須帶 token（body 欄位或 X-Agent-Token 頭）；橋另有 GET/POST /notes?f= 策略筆記（存橋端 sg_notes.json，跨局保留）。`
-window.SGS={version:'37',help:()=>SGS_HELP,advise(){const adv=advOf(me);return{advisor:adv?{name:adv.n,int:adv.int,trait:adv.tr||''}:null,global:adviseGlobal().map(s=>s.txt),cities:C.filter(c=>c.o===me).map(c=>({city:c.n,suggestions:adviseCity(c).map(s=>s.txt)}))}},
+window.SGS={version:'38',help:()=>SGS_HELP,advise(){const adv=advOf(me);return{advisor:adv?{name:adv.n,int:adv.int,trait:adv.tr||''}:null,global:adviseGlobal().map(s=>s.txt),cities:C.filter(c=>c.o===me).map(c=>({city:c.n,suggestions:adviseCity(c).map(s=>s.txt)}))}},
 start(f=1,sc=0,df='normal'){const s=document.getElementById('sc'),d=document.getElementById('df');if(s)s.value=String(sc);if(d)d.value=df;start(f);return sgsState(f)},
 claim(f){CTRL[f]='agent';return{...CTRL}},release(f){CTRL[f]=f===me?'human':'ai';return{...CTRL}},control(){return{...CTRL}},
 state(f){return sgsState(f)},actions(f){return sgsActions(f===undefined?me:f)},act(f,a){return sgsAct(f,a)},
