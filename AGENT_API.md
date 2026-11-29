@@ -246,3 +246,7 @@ with sync_playwright() as p:
 ## 無頭模式（v32）
 
 - 頁面經 `SGS.bridge(...)` 連上文字橋時自動開啟 `AGENTMODE`：`draw()`/`show()` 的整圖重繪跳過（遊戲邏輯完全不變），對局速度大幅提升；一切需真人按確認框的抉擇（如單挑邀約）在無頭模式下自動取預設答案，頁面永遠不會卡在對話框上。`SGS.headless(false)` 可關閉、恢復觀戰畫面；`SGS.headless(true)` 手動開啟。
+
+## 軍師（v36）
+
+每勢力一位軍師（預設全勢力最高智者）。`SGS.advise()` 回傳 `{advisor:{name,int,trait}, global:[...], cities:[{city, suggestions:[...]}]}`——建議品質隨軍師智力變化，不保證最優（低智軍師可能給出餿主意，讀取方自行判斷）。任命：`SGS.act({type:'advisor', action:'appoint', officer:'諸葛亮'})`（以當前 actAs 勢力為準）。
