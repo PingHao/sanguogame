@@ -507,7 +507,7 @@ if(R()<.16){const others=O.filter(o=>o!==x&&o.c===x.c&&!o.dead&&o.cap===undefine
 if(others.length&&R()<.6){const o=rnd(others);if(R()<.5+(x.war-o.war)/160){PERS.fame+=4;PERS.bond[O.indexOf(o)]=Math.min(100,(PERS.bond[O.indexOf(o)]||0)+6);persXP('wu',10);log('🤺 '+C[x.c].n+'比武：'+x.n+'勝'+o.n+'！名聲+4',true)}else{PERS.bond[O.indexOf(o)]=Math.min(100,(PERS.bond[O.indexOf(o)]||0)+3);log('🤺 '+C[x.c].n+'比武：'+x.n+'惜敗'+o.n+'，惺惺相惜。',true)}}
 else{PERS.fame+=3;PERS.gold=Math.max(0,PERS.gold-15);log('🎁 '+x.n+'仗義疏財、接濟鄉里，名聲+3',true)}}}
 function persAdvance(){if(!PERS||over)return;runMonth(false);persTick();draw();show();if(over&&PERS){persEndingModal('unify');return}if(PERS&&PERS.storyPending)persStoryModal(PERS.storyPending);else if(PERS)refreshPers()}
-function updPersBtn(){const on=(typeof PERS!=='undefined'&&PERS);const b=document.getElementById('persBtn');if(b)b.style.display=on?'':'none';const tb=document.getElementById('sysTg5');if(tb)tb.style.display=on?'':'none';const pb=document.getElementById('persPaneBody');if(pb)pb.innerHTML=on?persHTML():''}
+function updPersBtn(){const on=(typeof PERS!=='undefined'&&PERS);const b=document.getElementById('persBtn');if(b)b.style.display=on?'':'none';const tb=document.getElementById('sysTg5');if(tb)tb.style.display=on?'':'none';const pb=document.getElementById('persPaneBody');if(pb)pb.innerHTML=on?persHTML():'';if(on)sysFitTop()}
 function persSetup(){if(typeof DEMO!=='undefined'&&DEMO)return;const scEl=document.getElementById('sc'),dfEl=document.getElementById('df');
 initGame(-1,parseInt(scEl?scEl.value:0),dfEl?dfEl.value:'normal');assignModes();INBOX={0:[],1:[],2:[],3:[]};
 document.getElementById('log').innerHTML='';log('【'+SC[sc].n+'／立志模式】扮演一名武將本人：修行、拜訪、出仕、立功——從白身走向天下。');
@@ -1605,7 +1605,8 @@ return '<span class="stc"><i style="background:'+F[f].c+'"></i>'+F[f].n+' '+cs.l
 let uiFont=+(ls.get('sgs_font')||0);
 function applyFont(){const bd=document.body;if(!bd||!bd.classList)return;bd.classList.remove('f-lg','f-xl');if(uiFont===1)bd.classList.add('f-lg');if(uiFont===2)bd.classList.add('f-xl');const b=document.getElementById('fnt');if(b)b.textContent='🔤 字體：'+['中','大','特大'][uiFont]}
 function cycleFont(){uiFont=(uiFont+1)%3;ls.set('sgs_font',uiFont);applyFont()}
-function sysTab(id){['g1','g2','g3','g4','g5'].forEach(g=>{const p=document.getElementById('sysP'+g);if(p)p.classList.toggle('on',g===id);const b=document.getElementById('sysT'+g);if(b)b.classList.toggle('on',g===id)})}
+function sysFitTop(){try{const sys=document.getElementById('sys');if(!sys||!sys.style)return;const pg=document.getElementById('sysPg5');const on=pg&&pg.classList&&pg.classList.contains('on');if(!on){sys.style.top='';sys.style.maxHeight='';return}let b=0;['crest','top'].forEach(id=>{const e=document.getElementById(id);if(e&&e.getBoundingClientRect){const r=e.getBoundingClientRect();if(r.height)b=Math.max(b,r.bottom)}});if(b>0){const t=Math.round(b+8);sys.style.top=t+'px';sys.style.maxHeight='calc(100dvh - '+(t+10)+'px)'}}catch(e){}}
+function sysTab(id){['g1','g2','g3','g4','g5'].forEach(g=>{const p=document.getElementById('sysP'+g);if(p)p.classList.toggle('on',g===id);const b=document.getElementById('sysT'+g);if(b)b.classList.toggle('on',g===id)});sysFitTop()}
 function sysTabsInit(){const sys=document.getElementById('sys');if(!sys||!sys.children||!sys.appendChild||!document.createElement)return;
 const groups={g1:['saveGame','loadGame','loadAuto','toggleAuto','toMenu','undoTurn'],g2:['dipPanel','delegAll','autoplay','createOfficer','openPers'],g3:['toggleFilter','openChron','openLitIndex','openBio','openAch','toggleSnd','simulate','openCheck','openHelp'],g4:['exportGame','openOfficers','openState','openParams']};
 const names={g1:'系統',g2:'行動',g3:'紀錄',g4:'編輯'};
