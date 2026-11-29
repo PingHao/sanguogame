@@ -598,6 +598,7 @@ const sex=R()<.5?'m':'f';const gn=sex==='m'?rnd(KIDM)+rnd(KIDM):rnd(KIDF)+rnd(KI
 PERS.children.push({n:nm,born:turn,sex,grown:false});log('🎉 喜訊：'+x.n+'喜得'+(sex==='m'?'麟兒':'千金')+'，取名「'+nm+'」！',true);chronicle(x.n+'喜得'+(sex==='m'?'子':'女')+nm+'。')}}
 // 子女成年：成為武將
 PERS.children.forEach(ch=>{if(ch.grown||turn-ch.born<168)return;ch.grown=true;
+if(O.some(o=>o.n===ch.n)){const suf=['次','三','四','五'];let si=0;while(O.some(o=>o.n===ch.n+suf[si])&&si<suf.length-1)si++;ch.n=ch.n+suf[si]}
 const sp=PERS.spouse,sw=sp.kind==='officer'?O[sp.i].war:sp.war,si=sp.kind==='officer'?O[sp.i].int:sp.int,spo=sp.kind==='officer'?O[sp.i].pol:sp.pol;
 const blend=(a,b)=>Math.max(20,Math.min(96,Math.round((a+b)/2+(R()*16-8))));
 const kid={n:ch.n,war:blend(x.war,sw),int:blend(x.int,si),pol:blend(x.pol,spo),o:x.o>=0?x.o:-1,c:x.c,tr:'',loy:90,acted:false,found:false,dead:false,birth:year-14,xp:0,amb:50};
@@ -700,7 +701,7 @@ PERS.spouse?'配偶 '+PERS.spouse.n+'，子女 '+(PERS.children||[]).length+' �
 '家世：第 '+PERS.gen+' 代'+(PERS.parentName?'（父／母：'+PERS.parentName+'）':''),'親歷專屬劇情 '+(PERS.storyDone||[]).length+' 段'+((PERS.storyDone||[]).length?'（'+PERS.storyDone.map(k=>{const b=STORY.find(s=>s.k===k);return b?b.t.split(' ')[0]:k}).join('、')+'）':'')];
 if(title==='一代名將')unlockAch('famed');if((PERS.profit||0)>=3000)unlockAch('taozhu');return{title,lines}}
 function persEndingModal(reason){const e=persEnding(reason);showModal('<h3>🏯 '+O[PERS.who].n+' 一生評定：【'+e.title+'】</h3><div style="line-height:2">'+e.lines.join('<br>')+'</div><br><button onclick="closeModal()">回顧一生（繼續旁觀）</button>');PERS.ended=true}
-function grownKids(){persNorm();return(PERS.children||[]).map((ch,ci)=>({ch,ci})).filter(({ch})=>ch.grown).map(({ch})=>O.findIndex(o=>o.n===ch.n&&!o.dead)).filter(i=>i>=0)}
+function grownKids(){persNorm();return(PERS.children||[]).map((ch,ci)=>({ch,ci})).filter(({ch})=>ch.grown).map(({ch})=>O.findIndex(o=>o.n===ch.n&&!o.dead&&o.cap===undefined)).filter(i=>i>=0)}
 function persRetire(){const e=persEnding('retire');const gk=grownKids();showModal('<h3>🏯 功成身退</h3><div style="line-height:2">放下功名，就此歸隱？<br><br>'+O[PERS.who].n+' 一生評定：【'+e.title+'】<br>'+e.lines.join('<br>')+'</div><br>'+(gk.length?gk.map(i=>'<button onclick="persDo(\'succeed\','+i+')">👨‍👧 傳位於 '+O[i].n+'，以他繼續人生</button>').join(' ')+'<br>':'')+'<button onclick="closeModal();PERS.ended=true;log(\'🏯 '+O[PERS.who].n+'功成身退——【'+e.title+'】\',true)">就此歸隱</button> <button onclick="openPers()">再想想</button>')}
 // ===== 城池特產 =====
 const SPECS={jin:{n:'蜀錦',k:'gold',v:.25},ma:{n:'西涼馬',k:'draft',v:.3},cha:{n:'普洱茶',k:'gold',v:.15},ci:{n:'青瓷',k:'gold',v:.2},tie:{n:'鐵礦',k:'draft',v:.2},yu:{n:'魚米之鄉',k:'food',v:.25},shu:{n:'書香',k:'sch',v:1}};
@@ -776,7 +777,7 @@ const fee=30+Math.floor(R()*31);PERS.gold+=fee;PERS.fame+=2;
 return '⚔ '+x.n+'仗劍行俠、護送商旅，得謝金 '+fee+' 金、名聲+2'+(ups.length?'（'+ups.join('、')+'）':'')}
 // ===== 世代交替 =====
 function persSucceed(ki){if(!PERS)return;persNorm();ki=+ki;const parent=O[PERS.who],kid=O[ki];
-if(!kid||kid.dead)return;const old=PERS;
+if(!kid||kid.dead||kid.cap!==undefined)return;const old=PERS;
 parent.pers=false;
 const bond={};for(const k in old.bond)bond[k]=Math.floor(old.bond[k]*.6);
 O.forEach((o,i)=>{if(o!==kid&&o.c===kid.c&&!o.dead&&old.bond[i]===undefined&&o.o===kid.o&&kid.o>=0)bond[i]=Math.max(bond[i]||0,20)});
@@ -837,7 +838,7 @@ const map=sameLayout?(b.map||{bg:'classic'}):{bg:'proc',rivers:(b.map&&b.map.riv
 return{n:ED.name,y:+ED.year||190,m:1,mul:ED.mul,cities:ED.cities.map(c=>{const o={n:c.n,x:+c.x,y:+c.y,terr:c.terr,o:+c.o};if(c.spec)o.spec=c.spec;return o}),
 roads:ED.roads.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>l.split('-').map(s=>s.trim())),map,offs,pro:'自訂劇本：'+ED.name}}
 function edSave(){edRead();const s=edBuild();SCEN.push(s);SC.push({n:s.n,y:s.y,m:s.m,own:s.own,mul:s.mul});
-try{const arr=JSON.parse(localStorage.getItem('sg_custom_scen')||'[]');arr.push(s);localStorage.setItem('sg_custom_scen',JSON.stringify(arr))}catch(e){}
+try{const arr=JSON.parse(localStorage.getItem('sg_custom_scen')||'[]').filter(x=>x.n!==s.n);arr.push(s);localStorage.setItem('sg_custom_scen',JSON.stringify(arr))}catch(e){}
 closeModal();menu();log('🗺 自訂劇本「'+s.n+'」已加入劇本選單。',true)}
 function edExport(){edRead();const s=edBuild();const txt='// 自訂劇本（劇本編輯器匯出，放進 scenarios/ 並在主檔加一行 script 引用）\nregisterScenario('+JSON.stringify(s)+');\n';
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/javascript'}));a.download='scenario_custom.js';a.click()}
@@ -860,7 +861,7 @@ const ce=CN[x.c];if(!ce)return;const cn=ce[0];
 if(byName[cn]!==undefined){x.c=byName[cn];return}
 let best=-1,bd=1e18;C.forEach(c=>{const d=(c.x-ce[1])*(c.x-ce[1])+(c.y-ce[2])*(c.y-ce[2]);if(d<bd){bd=d;best=c.id}});x.c=best})}
 function initGame(f,s,df){me=f;sc=s;diff=df;const S=SC[s],st=CFG.start;year=S.y;month=S.m;over=false;sel=null;pend=null;atkUI=null;trUI=null;panelOpen=false;inMenu=false;AR=[];DL=[];EVQ=[];D={};lord=[0,5,10];turn=0;wind=0;weather='晴';TECH={0:[0,0,0,0],1:[0,0,0,0],2:[0,0,0,0],3:[0,0,0,0]};RDQ=[];rainNext=false;F[3].n='自立';SCH={0:0,1:0,2:0,3:0};MODE={0:'mil',1:'mil',2:'mil',3:'mil'};MODE_CD={0:0,1:0,2:0,3:0};MODT={0:[],1:[],2:[],3:[]};MODQ=[];dipLeft=CFG.dipPerMonth;customUsed=false;DIPB={0:CFG.dipPerMonth,1:CFG.dipPerMonth,2:CFG.dipPerMonth,3:CFG.dipPerMonth};if(f<0)CTRL={0:'ai',1:'ai',2:'ai',3:'ai'};propAt={};autopilot=false;flash={};arrows=[];
-const SN=SCEN[s]||{};applySeedInput();EXEC_N=0;COAL=null;
+const SN=SCEN[s]||{};applySeedInput();EXEC_N=0;COAL=null;STARTC=0;
 if(SN.cities&&SN.cities.length){const byName={};C=SN.cities.map((c,i)=>{byName[c.n]=i;return{id:i,n:c.n,x:c.x,y:c.y,terr:c.terr,spec:c.spec||SPEC_BY_CITY[c.n]||null,unit:UNIT0[c.terr],o:c.o,gold:st.gold,food:st.food,troops:st.troops,farm:st.farm,com:st.com,order:st.order,mor:70,adj:[],auto:false}});
 (SN.roads||[]).forEach(([a,b])=>{const ia=byName[a],ib=byName[b];if(ia!==undefined&&ib!==undefined){C[ia].adj.push(ib);C[ib].adj.push(ia)}})}
 else{C=CN.map((c,i)=>({id:i,n:c[0],x:c[1],y:c[2],terr:c[3],spec:SPEC_BY_CITY[c[0]]||null,unit:UNIT0[c[3]],o:S.own[i],gold:st.gold,food:st.food,troops:st.troops,farm:st.farm,com:st.com,order:st.order,mor:70,adj:[],auto:false}));
