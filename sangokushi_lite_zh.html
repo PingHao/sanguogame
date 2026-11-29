@@ -488,10 +488,11 @@ function persTick(){if(!PERS)return;const x=O[PERS.who];PERS.acted=false;if(!x||
 if(x.o>=0&&!alive(x.o)){const of=x.o;x.o=-1;log('🏳 '+F[of].n+'已滅，'+x.n+'重歸在野。',true)}
 if(x.o>=0){const sal=10+persRankIdx()*15;PERS.gold+=sal;log('💰 '+x.n+'領俸 '+sal+' 金（'+persRank()+'）。')}
 if(PERS.mission&&turn>PERS.mission.dl){log('⏰ 主命逾期未成：'+PERS.mission.desc+'。名聲-1',true);PERS.fame=Math.max(0,PERS.fame-1);PERS.mission=null}
+persFamilyTick();
 if(R()<.16){const others=O.filter(o=>o!==x&&o.c===x.c&&!o.dead&&o.cap===undefined);
 if(others.length&&R()<.6){const o=rnd(others);if(R()<.5+(x.war-o.war)/160){PERS.fame+=4;PERS.bond[O.indexOf(o)]=Math.min(100,(PERS.bond[O.indexOf(o)]||0)+6);persXP('wu',10);log('🤺 '+C[x.c].n+'比武：'+x.n+'勝'+o.n+'！名聲+4',true)}else{PERS.bond[O.indexOf(o)]=Math.min(100,(PERS.bond[O.indexOf(o)]||0)+3);log('🤺 '+C[x.c].n+'比武：'+x.n+'惜敗'+o.n+'，惺惺相惜。',true)}}
 else{PERS.fame+=3;PERS.gold=Math.max(0,PERS.gold-15);log('🎁 '+x.n+'仗義疏財、接濟鄉里，名聲+3',true)}}}
-function persAdvance(){if(!PERS||over)return;runMonth(false);persTick();draw();show();if(PERS)openPers()}
+function persAdvance(){if(!PERS||over)return;runMonth(false);persTick();draw();show();if(PERS&&PERS.storyPending)persStoryModal(PERS.storyPending);else if(PERS)openPers()}
 function updPersBtn(){const b=document.getElementById('persBtn');if(b)b.style.display=(typeof PERS!=='undefined'&&PERS)?'':'none'}
 function persSetup(){if(typeof DEMO!=='undefined'&&DEMO)return;const scEl=document.getElementById('sc'),dfEl=document.getElementById('df');
 initGame(-1,parseInt(scEl?scEl.value:0),dfEl?dfEl.value:'normal');assignModes();INBOX={0:[],1:[],2:[],3:[]};
@@ -502,7 +503,7 @@ let h='<h3>🎴 立志模式 —— 選擇你要扮演的武將</h3><div style="
 if(rows.length)h+='<b>'+fn+'：</b><br>'+rows.map(({x,i})=>'<button onclick="persPick('+i+')">'+x.n+'（'+C[x.c].n+'・武'+x.war+' 智'+x.int+' 政'+x.pol+'）</button>').join(' ')+'<br>'});
 h+='<br><button onclick="toMenu()">↩ 取消</button>';showModal(h)}
 function persPick(i){const x=O[i];if(!x||x.dead)return;
-PERS={who:i,merit:0,fame:10,gold:120,bond:{},skills:{wu:{lv:0,xp:0},zhi:{lv:0,xp:0},zheng:{lv:0,xp:0},bian:{lv:0,xp:0}},acted:false,mission:null,rankName:null};
+PERS={who:i,merit:0,fame:10,gold:120,bond:{},skills:{wu:{lv:0,xp:0},zhi:{lv:0,xp:0},zheng:{lv:0,xp:0},bian:{lv:0,xp:0}},acted:false,mission:null,rankName:null,spouse:null,children:[],storyDone:[]};
 x.pers=true;x.loy=100;PERS.rankName=persRank();closeModal();
 chronicle('立志：'+x.n+'自'+C[x.c].n+'起身，欲於亂世成就不世之功。');
 log('🎴 你成為了「'+x.n+'」——'+(x.o>=0?'仕於'+F[x.o].n+'，官職'+persRank():'在野・白身')+'，人在'+C[x.c].n+'。點左側「🎴 立志」面板行動，每月一動。',true);
@@ -514,9 +515,12 @@ let h='<h3>🎴 立志 —— '+x.n+'</h3><div style="max-width:620px;line-heigh
 h+=(x.o>=0?'仕於 <b>'+F[x.o].n+'</b>・官職 <b>'+persRank()+'</b>':'<b>在野・白身</b>')+'｜人在 <b>'+city.n+'</b>（'+F[city.o].n+'領地）<br>武 '+x.war+'・智 '+x.int+'・政 '+x.pol+'｜功績 <b>'+PERS.merit+'</b>｜名聲 <b>'+PERS.fame+'</b>｜個人金 <b>'+PERS.gold+'</b><br>技能：'+['wu','zhi','zheng','bian'].map(sk).join('｜')+'<br>';
 if(PERS.mission){const m=PERS.mission;h+='<div style="margin:8px 0;padding:8px;border:1px dashed #c9a86a;border-radius:8px">📜 <b>主命</b>：'+m.desc+'（剩 '+Math.max(0,m.dl-turn)+' 月）'+(persMissionAt()?' <button '+dis+' onclick="persDo(\'mexec\')">✅ 執行主命</button>':'（先前往目的地）')+'</div>'}
 else if(x.o>=0)h+='<div style="margin:8px 0"><button onclick="persDo(\'mgen\')">📜 請領主命</button> <small>完成主命是累積功績最快的路。</small></div>';
+if(PERS.spouse){h+='💑 配偶：<b>'+PERS.spouse.n+'</b>'+(PERS.spouse.note?'（'+PERS.spouse.note+'）':'')+'<br>';
+if(PERS.children&&PERS.children.length)h+='子女：'+PERS.children.map(ch=>ch.n+'（'+Math.max(0,Math.floor((turn-ch.born)/12))+' 歲'+(ch.grown?'・已成人':'')+'）').join('、')+'<br>'}
+else{const lds=LADIES.filter(L=>L.home===city.n);if(lds.length)h+='💍 此地可求婚：'+lds.map(L=>'<button '+dis+' onclick="persDo(\'marry\',\''+L.n+'\')">'+L.n+'（需名聲 '+L.fame+'）</button>').join(' ')+'<br>'}
 h+='<b>本月行動</b>'+(PERS.acted?'（已行動）':'')+'<br>'+['wu','zhi','zheng','bian'].map(s2=>'<button '+dis+' onclick="persDo(\'train\',\''+s2+'\')">🥋 修行'+SKN[s2]+'</button>').join(' ');
 const here=O.map((o,i)=>({o,i})).filter(({o})=>o.c===x.c&&o!==x&&!o.dead&&o.cap===undefined);
-if(here.length)h+='<br>同城武將：<br>'+here.map(({o,i})=>o.n+'（親密 '+(PERS.bond[i]||0)+'）<button '+dis+' onclick="persDo(\'visit\','+i+',0)">🍵 拜訪</button><button '+dis+' onclick="persDo(\'visit\','+i+',1)">🎁 贈禮50金</button>').join('<br>');
+if(here.length)h+='<br>同城武將：<br>'+here.map(({o,i})=>o.n+'（親密 '+(PERS.bond[i]||0)+'）'+((!PERS.spouse&&FEM_OFFICERS.includes(o.n)&&(PERS.bond[i]||0)>=85)?'<button '+dis+' onclick="persDo(\'marryO\','+i+')">💍 求婚</button>':'')+'<button '+dis+' onclick="persDo(\'visit\','+i+',0)">🍵 拜訪</button><button '+dis+' onclick="persDo(\'visit\','+i+',1)">🎁 贈禮50金</button>').join('<br>');
 h+='<br>移動：<select id="persDest">'+C.map(c=>'<option value="'+c.id+'"'+(c.id===x.c?' selected':'')+'>'+c.n+'（'+F[c.o].n+'）</option>').join('')+'</select> <button '+dis+' onclick="persDo(\'move\')">🚶 前往</button>';
 if(x.o<0)h+='<br><button '+dis+' onclick="persDo(\'serve\')">🏯 向'+F[city.o].n+'出仕（此城之主）</button>';
 else h+='<br><button '+dis+' onclick="persDo(\'resign\')">🚪 辭官下野</button>';
@@ -527,10 +531,111 @@ showModal(h)}
 function persDo(kind,a1,a2){let msg='';
 if(kind==='train')msg=persTrain(a1);else if(kind==='visit')msg=persVisit(a1,a2);else if(kind==='move'){const s=document.getElementById('persDest');msg=persMove(s?s.value:0)}
 else if(kind==='serve')msg=persServe();else if(kind==='resign')msg=persResign();else if(kind==='mgen')msg=persMissionGen();else if(kind==='mexec')msg=persMissionExec();else if(kind==='rise')msg=persRise();
+else if(kind==='marry')msg=persMarryLady(a1);else if(kind==='marryO')msg=persMarryOfficer(a1);else if(kind==='story'){msg=persStoryDo(a1,a2);draw();show();openPers();if(msg)log(msg,true);return}
 else if(kind==='advance'){persAdvance();return}
 if(msg)log(msg,true);
+if(PERS&&PERS.justWed){delete PERS.justWed;showModal('<h3>💑 '+msg+'</h3>'+litCard('wed')+'<br><button onclick="openPers()">回立志面板</button>');draw();show();return}
 if(!PERS){closeModal();draw();show();showModal('<h3>🎉 自立成功</h3><div style="max-width:480px;line-height:1.9">'+msg+'</div><br><button onclick="closeModal()">⚔ 以一方諸侯之姿，繼續爭霸</button>');return}
 draw();show();openPers()}
+// ===== 立志深化：結婚家庭 =====
+const FEM_OFFICERS=['貂蟬'];
+const LADIES=[
+{n:'黃月英',home:'荊州',war:25,int:92,pol:70,fame:25,note:'沔南名士黃承彥之女，才名遠播'},
+{n:'蔡琰',home:'長安',war:15,int:88,pol:60,fame:20,note:'蔡邕之女，博學有才辯'},
+{n:'甄氏',home:'鄴',war:20,int:82,pol:66,fame:25,note:'中山望族，姿貌絕倫'},
+{n:'孫尚香',home:'建業',war:65,int:70,pol:62,fame:35,note:'孫氏郡主，弓馬嫻熟'},
+{n:'大喬',home:'柴桑',war:18,int:75,pol:60,fame:20,note:'橋公長女，國色'},
+{n:'小喬',home:'柴桑',war:16,int:78,pol:58,fame:20,note:'橋公次女，才色雙絕'},
+{n:'步練師',home:'建業',war:14,int:76,pol:72,fame:15,note:'臨淮望族，性情和順'}];
+function persNorm(){if(!PERS)return;if(PERS.spouse===undefined)PERS.spouse=null;if(!Array.isArray(PERS.children))PERS.children=[];if(!Array.isArray(PERS.storyDone))PERS.storyDone=[]}
+function persMarryLady(name){const g=persGuard(true);if(g)return g;persNorm();const x=O[PERS.who];
+if(PERS.spouse)return'你已成婚';
+const L=LADIES.find(l=>l.n===name);if(!L)return'無此人';if(L.home!==C[x.c].n)return L.n+'不在此城（她在'+L.home+'）';
+if(PERS.fame<L.fame)return'名聲未及（需 '+L.fame+'，今 '+PERS.fame+'）——先立些功名再來';
+PERS.acted=true;const p=.35+PERS.fame/250+(x.o>=0?persRankIdx()*.03:0);
+if(R()<p){PERS.spouse={kind:'lady',n:L.n,war:L.war,int:L.int,pol:L.pol,note:L.note};PERS.fame+=8;PERS.justWed=true;chronicle(x.n+'與'+L.n+'成婚——亂世之中，終有家室。');
+return '💑 '+x.n+'與'+L.n+'喜結連理！名聲+8'}
+PERS.fame+=1;return L.n+'婉謝了這門親事（名聲+1；功名再高些，勝算更大）'}
+function persMarryOfficer(i){const g=persGuard(true);if(g)return g;persNorm();const x=O[PERS.who],t=O[i];
+if(PERS.spouse)return'你已成婚';if(!t||t.dead||t.c!==x.c)return'對方不在此城';
+if(!FEM_OFFICERS.includes(t.n))return'此路不通';if((PERS.bond[i]||0)<85)return'親密未及 85（今 '+(PERS.bond[i]||0)+'）';
+PERS.acted=true;
+if(R()<.6+PERS.fame/300){PERS.spouse={kind:'officer',i,n:t.n};PERS.fame+=8;PERS.justWed=true;chronicle(x.n+'與'+t.n+'成婚——亂世之中，終有家室。');
+return '💑 '+x.n+'與'+t.n+'喜結連理！名聲+8'}
+return t.n+'尚未點頭（再攢些名聲功績）'}
+const KIDM=['安','承','昭','睿','康','寧','毅','威'],KIDF=['婉','琳','寧','昭','慧','嫻','瑛','鳳'];
+function persFamilyTick(){if(!PERS)return;persNorm();const x=O[PERS.who];if(!x||x.dead)return;
+// 配偶持家小事
+if(PERS.spouse&&R()<.12){const ev=rnd(['a','b','c']);
+if(ev==='a'){const sk2=rnd(['wu','zhi','zheng','bian']);const ups=persXP(sk2,8);log('💌 '+PERS.spouse.n+'進言獻策，'+x.n+SKN[sk2]+'經驗+8'+(ups.length?'（'+ups.join('、')+'）':''),true)}
+else if(ev==='b'){PERS.gold+=12;log('🏠 '+PERS.spouse.n+'持家有道，家計結餘 12 金',true)}
+else{PERS.fame+=1;log('🌸 鄉里稱道'+x.n+'夫婦賢德，名聲+1',true)}}
+// 子女出生（每年約三成機會，最多四名）
+if(PERS.spouse&&PERS.children.length<4){const age=year-(x.birth||170);if(age>16&&age<=56&&R()<.032){
+const sex=R()<.5?'m':'f';const gn=sex==='m'?rnd(KIDM)+rnd(KIDM):rnd(KIDF)+rnd(KIDF);const nm=x.n[0]+gn;
+PERS.children.push({n:nm,born:turn,sex,grown:false});log('🎉 喜訊：'+x.n+'喜得'+(sex==='m'?'麟兒':'千金')+'，取名「'+nm+'」！',true);chronicle(x.n+'喜得'+(sex==='m'?'子':'女')+nm+'。')}}
+// 子女成年：成為武將
+PERS.children.forEach(ch=>{if(ch.grown||turn-ch.born<168)return;ch.grown=true;
+const sp=PERS.spouse,sw=sp.kind==='officer'?O[sp.i].war:sp.war,si=sp.kind==='officer'?O[sp.i].int:sp.int,spo=sp.kind==='officer'?O[sp.i].pol:sp.pol;
+const blend=(a,b)=>Math.max(20,Math.min(96,Math.round((a+b)/2+(R()*16-8))));
+const kid={n:ch.n,war:blend(x.war,sw),int:blend(x.int,si),pol:blend(x.pol,spo),o:x.o>=0?x.o:-1,c:x.c,tr:'',loy:90,acted:false,found:false,dead:false,birth:year-14,xp:0,amb:50};
+O.push(kid);const ki=O.length-1;PERS.bond[ki]=85;
+log('🌟 '+ch.n+'成年了！'+x.n+'之'+(ch.sex==='m'?'子':'女')+'初露頭角（武'+kid.war+' 智'+kid.int+' 政'+kid.pol+'），自此為父親的左膀右臂。',true);
+chronicle(ch.n+'成年，入世隨父。')});
+// 專屬劇情觸發
+persStoryCheck()}
+// ===== 立志深化：人物專屬劇情 =====
+const STORY=[
+{k:'zhangban',who:'趙雲',y0:208,fac:1,city:'荊州',t:'長坂坡 · 單騎救主',x:'建安十三年，曹操大軍南下，劉備攜民渡江，於長坂為曹軍追及，隊伍大亂。混亂之中，幼主與甘、糜二位夫人失散，哭聲隱隱自曹軍陣後傳來。你勒住馬韁——身後是追兵，身前是千軍萬馬。',opts:[
+{t:'單騎殺回，救出幼主！',fx:{check:{stat:'war',base:.55,per:160},ok:{fame:15,merit:80,bondName:['劉備',30],msg:'你七進七出，懷抱幼主殺透重圍，青釭劍所向無前——「趙子龍一身都是膽」的名聲，自此傳遍天下。'},fail:{fame:5,merit:30,msg:'你力戰負傷，幸得張飛據橋斷後，終將幼主護回。雖未全功，忠勇已動三軍。'}}},
+{t:'先護二位夫人繞道而行',fx:{fame:8,merit:50,msg:'你護送家眷繞出重圍，雖無單騎之勇，亦是周全之功。'}}]},
+{k:'xiapi',who:'呂布',y0:198,y1:201,fac:null,city:null,t:'下邳 · 陳宮之謀',x:'曹軍圍城日急，陳宮深夜叩門：「將軍騎兵天下無雙，宮守城，將軍率騎掠其糧道，首尾相應，曹軍必退。」帳外風雪正緊——這位謀士的話，你聽是不聽？',opts:[
+{t:'納陳宮之謀，出城掠糧道',fx:{check:{stat:'int',base:.45,per:160},ok:{fame:10,gold:120,bondName:['陳宮',20],msg:'你夜襲曹軍糧道得手，圍城之勢頓解。陳宮撫鬚而笑：「將軍肯聽言，天下何事不可為？」'},fail:{fame:-4,msg:'糧道戒備森嚴，你空手而回。陳宮長歎一聲，不再多言。'}}},
+{t:'固守城池，以待天時',fx:{fame:4,xp:['wu',20],msg:'你按兵不動，日夜巡城。守城的日子裡，你的武藝又精進了幾分。'}}]},
+{k:'longzhong',who:'諸葛亮',y0:207,fac:-1,city:null,t:'隆中 · 三顧茅廬',x:'劉備第三次來到草廬。這一次，你沒有避出去。他立在階下，衣衫帶著晨霜：「先生不出，如蒼生何！」你合上書卷——隆中的十年耕讀，等的正是這一句。',opts:[
+{t:'出山，輔佐劉備興漢',fx:{serve:1,merit:50,fame:10,bondName:['劉備',25],msg:'你羽扇一指，荊益兩州、孫劉聯盟，盡在一篇隆中對裡。自此臥龍出山，天下棋局為之一變。'}},
+{t:'再觀望些時日',fx:{fame:3,msg:'你婉言再思。劉備也不強求，只說茅廬之門，他隨時再叩。村老都道你清高——清高，有時也是名聲。'}}]},
+{k:'qianli',who:'關羽',y0:200,fac:0,city:null,t:'掛印封金 · 千里走單騎',x:'兄長劉備的消息終於到了——人在袁紹軍中。曹公待你不薄：上馬金、下馬銀，封漢壽亭侯。可是結義那日的誓言，比金印重。你望著庫房裡封存的賞賜，做出了決定。',opts:[
+{t:'掛印封金，護嫂尋兄',fx:{serve:-2,fame:18,bondName:['劉備',40],msg:'你封金掛印，只帶青龍刀與赤兔馬，護著二位皇嫂出許都。過五關、斬六將——「義絕」的名聲，自此壓過了你的武名。'}},
+{t:'先斬顏良文丑，報曹公之恩再走',fx:{check:{stat:'war',base:.6,per:160},ok:{merit:70,fame:12,msg:'白馬坡前，你策馬直取顏良首級，又於延津斬文丑。恩已報，義已全——走，也走得堂堂正正。'},fail:{fame:6,merit:30,msg:'你連番衝陣，雖未取上將首級，曹營上下無不歎服。恩義兩字，你都盡力了。'}}}]},
+{k:'langgu',who:'司馬懿',y0:208,fac:0,city:null,t:'三馬同槽 · 鷹視狼顧',x:'傳聞曹公夢見三馬同槽，又見你有狼顧之相，召長子曹丕密語：「司馬懿非人臣也，必預汝家事。」消息輾轉傳到你耳中時，夜已深了。燈花爆響——這一步棋，走錯就是滅族。',opts:[
+{t:'韜光養晦，事丕以忠',fx:{fame:-3,merit:60,xp:['zhi',25],msg:'你愈發恭謹，於曹丕鞍前馬後，滴水不漏。鋒芒收進鞘裡的那一天，你讀懂了比兵法更深的東西：等。'}},
+{t:'直言進諫，以表忠心',fx:{check:{stat:'int',base:.5,per:160},ok:{fame:10,merit:40,msg:'你一篇屯田疏寫得滴水不漏，曹公覽畢，疑雲散去大半。'},fail:{fame:-6,msg:'言多必失。退朝時你後背已濕透——從今往後，還是少說話為妙。'}}}]},
+{k:'quwu',who:'周瑜',y0:207,fac:2,city:null,t:'曲有誤 · 蔣幹來訪',x:'故人蔣幹過江，說是敘舊，實為說客。你一眼看穿，也不點破——江東的防線、糧倉、戰船，哪些該讓他看，哪些不該，你心裡有一本帳。今夜群英會上，舞劍正酣。',opts:[
+{t:'將計就計，假書反間',fx:{merit:60,fame:8,xp:['bian',20],msg:'你佯醉留書，蔣幹「盜」書而去。曹營水軍都督的頭，借刀殺人，一封假信足矣。歸來你撫琴一曲：「曲有誤，周郎顧。」'}},
+{t:'設宴款待，盡地主之誼',fx:{fame:4,gold:-30,xp:['bian',10],msg:'你只談風月，不談軍事。蔣幹乘興而來、敗興而歸，江東的底，他一分沒探到。'}}]},
+{k:'tongguan',who:'馬超',y0:211,fac:null,city:'長安',t:'潼關 · 雪恨之心',x:'建安十六年，曹操西征，父親馬騰在鄴城的音訊斷絕多日。涼州十部聯兵屯於潼關，韓遂的使者就在帳外：舉兵，則為父報仇、與曹賊決一死戰；不舉，則這口氣要嚥一輩子。',opts:[
+{t:'舉兵討曹，為父雪恨！',fx:{check:{stat:'war',base:.5,per:160},ok:{fame:12,gold:150,msg:'你錦袍銀甲，槍挑曹營數將，渭水之畔殺得曹軍棄袍割鬚——西涼錦馬超之名，威震關中。'},fail:{fame:4,xp:['wu',25],msg:'聯兵貌合神離，終為曹賊離間所破。你敗走涼州，但這杆槍，遲早還要指向許都。'}}},
+{t:'忍辱負重，徐圖後計',fx:{fame:4,xp:['wu',30],msg:'你把恨意壓進槍法裡。每日操練不輟——仇要報，但不能白白送死。'}}]},
+{k:'baishi',who:'姜維',y0:205,fac:null,city:'成都',t:'拜師 · 丞相門下',x:'丞相諸葛亮巡視成都，於軍中見你演武論兵，眼前一亮：「此子心存漢室，文武兼資。」當晚，丞相府的帖子送到你案頭——這是天水少年想都不敢想的機緣。',opts:[
+{t:'登門拜師，執弟子禮',fx:{xp:['zhi',40],bondName:['諸葛亮',30],msg:'丞相親授兵法與《馬抄》手稿，燈下講到三更。自此你不再只是天水的一個小將——你是臥龍的傳人。'}},
+{t:'自修兵法，不敢高攀',fx:{xp:['zhi',20],msg:'你婉謝了帖子，回營苦讀。路雖慢些，也是一步一個腳印。'}}]},
+{k:'dingjun',who:'黃忠',y0:211,fac:null,city:'漢中',t:'定軍山 · 老將出馬',x:'漢中之戰，夏侯淵屯兵定軍山。法正指著山頭對劉備說：「此時不取，漢中不保。」帳中諸將目光都落在你花白的鬚髮上——老將軍，你還提得動刀嗎？',opts:[
+{t:'請戰出征，刀劈夏侯淵！',fx:{check:{stat:'war',base:.55,per:170},ok:{fame:12,merit:60,msg:'你居高臨下，一刀斬夏侯淵於陣前！定軍山大捷，漢中震動。劉備親自把盞：「老將軍之勇，不減廉頗當年！」'},fail:{fame:3,merit:20,msg:'你衝陣三回，夏侯淵堅守不出。此戰雖未建功，老將的銳氣已讓敵軍膽寒。'}}},
+{t:'守城持重，以老成謀國',fx:{merit:30,fame:2,msg:'你坐鎮城中，調度糧草井井有條。年輕人去衝鋒，老將守後方——這也是功勞。'}}]}];
+function persStoryCheck(){if(!PERS||PERS.storyPending||over)return;persNorm();const x=O[PERS.who];if(!x||x.dead)return;
+for(const b of STORY){if(b.who!==x.n||PERS.storyDone.includes(b.k))continue;
+if(year<b.y0||(b.y1&&year>b.y1))continue;
+if(b.fac!==null&&b.fac!==undefined){if(b.fac===-1?x.o!==-1:x.o!==b.fac)continue}
+if(b.city&&C[x.c].n!==b.city)continue;
+PERS.storyPending=b.k;log('📖 '+x.n+'的人生來到了轉折之處——「'+b.t+'」（在立志面板抉擇）',true);return}}
+function applyFx(fx){const x=O[PERS.who];let out=[];
+const doFx=f=>{if(!f)return;
+if(f.fame)PERS.fame=Math.max(0,PERS.fame+f.fame);
+if(f.gold)PERS.gold=Math.max(0,PERS.gold+f.gold);
+if(f.merit)persMerit(f.merit);
+if(f.xp){const ups=persXP(f.xp[0],f.xp[1]);if(ups.length)out.push(ups.join('、'))}
+if(f.bondName){const t=O.find(o=>o.n===f.bondName[0]);if(t){const ti=O.indexOf(t);PERS.bond[ti]=Math.min(100,(PERS.bond[ti]||0)+f.bondName[1])}}
+if(f.serve!==undefined){x.o=f.serve;if(f.serve>=0){x.loy=75;PERS.rankName=persRank()}}};
+if(fx.check){const st=fx.check.stat==='war'?x.war:fx.check.stat==='int'?x.int:x.pol;const p=fx.check.base+(st-60)/fx.check.per;
+if(R()<p){doFx(fx.ok);return fx.ok.msg}doFx(fx.fail);return fx.fail.msg}
+doFx(fx);return fx.msg||''}
+function persStoryDo(key,opt){persNorm();const b=STORY.find(s=>s.k===key);if(!b)return'';
+const o=b.opts[+opt||0]||b.opts[0];PERS.storyDone.push(key);delete PERS.storyPending;
+const res=applyFx(o.fx);chronicle('【'+O[PERS.who].n+'傳】'+b.t+'——'+o.t);
+return '📖 '+b.t+'：'+res}
+function persStoryModal(key){const b=STORY.find(s=>s.k===key);if(!b){openPers();return}
+showModal('<h3>📖 '+b.t+'</h3><div style="max-width:560px;line-height:2">'+b.x+'</div><br>'+b.opts.map((o,i)=>'<button onclick="persDo(\'story\',\''+b.k+'\','+i+')">'+o.t+'</button>').join(' '))}
 function procMapSVG(mp){let h='<rect x="0" y="0" width="500" height="450" fill="rgba(216,198,152,.22)"/>';
 (mp.forests||[]).forEach(p=>{h+=`<g fill="rgba(70,95,55,.45)"><circle cx="${p[0]}" cy="${p[1]}" r="7"/><circle cx="${p[0]+9}" cy="${p[1]+4}" r="5.5"/><circle cx="${p[0]-8}" cy="${p[1]+5}" r="5"/></g>`});
 (mp.rivers||[]).forEach(r=>{const d=r.map((p,i)=>(i?'L':'M')+p[0]+' '+p[1]).join(' ');h+=`<path d="${d}" stroke="rgba(96,138,168,.8)" stroke-width="7" fill="none" stroke-linecap="round"/><path d="${d}" stroke="rgba(170,202,226,.75)" stroke-width="2.6" fill="none" stroke-linecap="round"/>`});
@@ -854,6 +959,7 @@ unify:{t:'天下大勢 · 分久必合',s:'《三國演義》第一回',x:'話�
 'd_郭嘉':{t:'奉孝之歎',s:'《三國志 · 郭嘉傳》及裴注',x:'曹公曰：「使孤成大業者，必此人也。」嘉既卒，及赤壁之敗，曹公又歎曰：「郭奉孝在，不使孤至此。」',n:'郭嘉早逝。赤壁敗後，曹操歎道：郭奉孝若在，不使我至此。'}
 };
 SCEN.forEach((s,i)=>{if(s.lit)LIT['open'+i]=s.lit});
+LIT.wed={t:'桃夭 · 宜室宜家',s:'《詩經 · 周南》',x:'桃之夭夭，灼灼其華。之子于歸，宜其室家。桃之夭夭，有蕡其實。之子于歸，宜其家室。桃之夭夭，其葉蓁蓁。之子于歸，宜其家人。',n:'《詩經》裡最有名的婚歌：桃花盛開、新娘出嫁——願這個家和美興旺，子孫綿長。'};
 const litOK=()=>!DEMO&&!autopilot&&me>=0&&CTRL[me]==='human'&&!quiet;
 function litCard(k){const L=LIT[k];if(!L)return'';return `<div class="litcard"><div class="litT">📜 ${L.t}</div><div class="litB">${L.x}</div>${L.n?`<div class="litN">💡 ${L.n}</div>`:''}<div class="litS"><span>${L.s}</span></div></div>`}
 function showLit(k){if(!LIT[k])return;showModal(litCard(k)+'<div style="margin-top:12px"><button onclick="closeModal()">掩卷 · 繼續</button> <button onclick="openLitIndex()">📜 史冊典籍</button></div>')}
@@ -1310,7 +1416,7 @@ function sgsOfficer(x){const st=x.dead?'陣亡':x.cap!==undefined?'俘虜（被 
 return{i:O.indexOf(x),n:x.n,f:x.o,c:x.c,war:x.war,int:x.int,pol:x.pol,loy:x.loy,tr:x.tr,age:Math.max(1,year-(x.birth||190)+1),amb:x.amb||0,xp:x.xp||0,item:itemOf(O.indexOf(x)),status:st}}
 function sgsState(f){if(!C)return{started:false};const pf=f===undefined?me:f,camps=AR.filter(a=>a.sg&&!a.dead);
 const campOf=id=>camps.find(a=>a.to===id);
-return{started:true,version:'26',pers:(typeof PERS!=='undefined'&&PERS&&O&&O[PERS.who])?{who:PERS.who,name:O[PERS.who].n,faction:O[PERS.who].o,rank:persRank(),merit:PERS.merit,fame:PERS.fame,gold:PERS.gold,skills:PERS.skills,bond:PERS.bond,acted:PERS.acted,mission:PERS.mission}:null,year,month,season:SEASON[month-1],weather,wind,turn,over,winner:over?(FALL.find(alive)!==undefined?FALL.find(alive):null):null,
+return{started:true,version:'27',pers:(typeof PERS!=='undefined'&&PERS&&O&&O[PERS.who])?{who:PERS.who,name:O[PERS.who].n,faction:O[PERS.who].o,rank:persRank(),merit:PERS.merit,fame:PERS.fame,gold:PERS.gold,skills:PERS.skills,bond:PERS.bond,acted:PERS.acted,mission:PERS.mission,spouse:PERS.spouse?PERS.spouse.n:null,children:(PERS.children||[]).length,storiesDone:(PERS.storyDone||[]).length}:null,year,month,season:SEASON[month-1],weather,wind,turn,over,winner:over?(FALL.find(alive)!==undefined?FALL.find(alive):null):null,
 you:pf,control:{...CTRL},dipLeft:DIPB[pf],embargoes:Object.keys(EMB),
 factions:FALL.filter(alive).map(g=>({f:g,n:F[g].n,cities:C.filter(c=>c.o===g).length,troops:C.filter(c=>c.o===g).reduce((s,c)=>s+Math.floor(c.troops),0),gold:C.filter(c=>c.o===g).reduce((s,c)=>s+Math.floor(c.gold),0),food:C.filter(c=>c.o===g).reduce((s,c)=>s+Math.floor(c.food),0),eco:Math.round(ecoPower(g)),mode:MODE[g],scholars:SCH[g],tech:TECH[g].slice(),modern:MODTECH.filter(m=>hasMod(g,m.k)).map(m=>m.k),lord:O[lord[g]]?O[lord[g]].n:null,control:CTRL[g]})),
 cities:C.map(c=>({id:c.id,n:c.n,o:c.o,ownerName:F[c.o].n,troops:Math.floor(c.troops),gold:Math.floor(c.gold),food:Math.floor(c.food),farm:c.farm,com:c.com,order:c.order,mor:c.mor,unit:c.unit,terr:c.terr,auto:!!c.auto,adj:c.adj.slice(),besiegedBy:campOf(c.id)?campOf(c.id).f:null,campTroops:campOf(c.id)?Math.floor(campOf(c.id).n):0,officers:offs(c.id,c.o).map(x=>x.n)})),
@@ -1358,7 +1464,7 @@ else log(`${F[f].n}拒絕了${F[m.from].n}的${m.kind==='truce'?'停戰':'結盟
 if(a.type==='mode'){if(!MODES.includes(a.mode))fail('模式不合法：'+a.mode);if(!setModeF(f,a.mode))fail('模式切換失敗（冷卻中或已是現行）');return}
 if(a.type==='dip'){if(!alive(a.faction)||a.faction===f)fail('外交對象不合法');dipAct(a.faction,a.kind);return}
 if(a.type==='pers'){if(typeof PERS==='undefined'||!PERS)fail('本局不是立志模式');let m='';
-if(a.act==='train')m=persTrain(a.skill);else if(a.act==='visit')m=persVisit(a.officer,!!a.gift);else if(a.act==='move')m=persMove(a.city);else if(a.act==='serve')m=persServe();else if(a.act==='resign')m=persResign();else if(a.act==='mgen')m=persMissionGen();else if(a.act==='mexec')m=persMissionExec();else if(a.act==='rise')m=persRise();else if(a.act==='advance'){runMonth(false);persTick()}else fail('未知 pers act：'+a.act);
+if(a.act==='train')m=persTrain(a.skill);else if(a.act==='visit')m=persVisit(a.officer,!!a.gift);else if(a.act==='move')m=persMove(a.city);else if(a.act==='serve')m=persServe();else if(a.act==='resign')m=persResign();else if(a.act==='mgen')m=persMissionGen();else if(a.act==='mexec')m=persMissionExec();else if(a.act==='rise')m=persRise();else if(a.act==='marry')m=a.officer!==undefined?persMarryOfficer(a.officer):persMarryLady(a.lady);else if(a.act==='advance'){runMonth(false);persTick();if(PERS&&PERS.storyPending){const m2=persStoryDo(PERS.storyPending,0);if(m2)log(m2,true)}}else fail('未知 pers act：'+a.act);
 if(m)log(m,true);return}
 if(a.type!=='cmd')fail('未知 type：'+a.type);
 const o=O[a.officer];if(!o)fail('武將不存在：'+a.officer);
@@ -1406,8 +1512,8 @@ act 回傳 {ok:true, messages:[新戰報], state} 或 {ok:false, error}。ok 只
 指令 cmd 一覽：farm/com/patrol/train/draft/search/reward/school/wind/rain（內政）、recruit 登用（officerTarget）、teach 傳授、rd/mod 研發（track/node）、go 移動、move 輸送（gold/food/troops）、attack 出征（target/troops/unit/pre/mode/form/deps，停戰/同盟目標需 breakTreaty:true）、rumor/fire/defect/discord/bolt/hex/grain（購糧）/coin（偽幣）/block（斷商）計略、cap 俘虜處置（action: rec/rel/exe）、sortie 出城迎擊、item 配戴寶物。外交：{type:'dip', faction, kind:'gift|truce|ally|break|joint|embargo|lift|appease'}。國策模式：{type:'mode', mode:'mil|tech|eco'}（軍事=戰力/徵兵、科技=研發/學者、經濟=收入/禁運，各有代價；切換冷卻 6 月）。
 純文字接入（推薦）：先跑 examples/bridge.py，再在主控台執行 SGS.bridge('http://127.0.0.1:8753')，Agent 只要用 HTTP 讀純文字、回純文字即可，不需要瀏覽器工具（見 AGENT_API.md）。SGS.text(勢力) 可直接讀文字版局勢。
 注意：所有 Agent 必須共用同一個頁面實例（同一個瀏覽器分頁）；另開視窗是另一局。隨機事件抉擇只屬於相機（人類）勢力。
-立志模式（扮演單一武將的養成玩法）：主選單 persSetup() 開局選角後，state.pers 是主角狀態（功績/名聲/技能/主命）；act({type:'pers',act:'train'|'visit'|'move'|'serve'|'resign'|'mgen'|'mexec'|'rise'|'advance',skill/officer/city}) 操作主角，每月一動，advance 推進世界。自立成功後 PERS 結束，遊戲轉為操控自立勢力（me=3）。`;
-window.SGS={version:'26',help:()=>SGS_HELP,
+立志模式（扮演單一武將的養成玩法）：主選單 persSetup() 開局選角後，state.pers 是主角狀態（功績/名聲/技能/主命）；act({type:'pers',act:'train'|'visit'|'move'|'serve'|'resign'|'mgen'|'mexec'|'rise'|'advance',skill/officer/city}) 操作主角，每月一動，advance 推進世界。自立成功後 PERS 結束，遊戲轉為操控自立勢力（me=3）。立志深化（v27）：可結婚成家（act:'marry'，lady 傳 LADIES 名、或 officer 傳貂蟬序號且親密≥85），子女成年（14 歲）後自動成為武將；名將有專屬劇情（如趙雲長坂坡），觸發時 state.pers 不變、advance 對 Agent 自動選第一個選項，人類則在面板抉擇。`;
+window.SGS={version:'27',help:()=>SGS_HELP,
 start(f=1,sc=0,df='normal'){const s=document.getElementById('sc'),d=document.getElementById('df');if(s)s.value=String(sc);if(d)d.value=df;start(f);return sgsState(f)},
 claim(f){CTRL[f]='agent';return{...CTRL}},release(f){CTRL[f]=f===me?'human':'ai';return{...CTRL}},control(){return{...CTRL}},
 state(f){return sgsState(f)},actions(f){return sgsActions(f===undefined?me:f)},act(f,a){return sgsAct(f,a)},
