@@ -27,6 +27,8 @@ Agent 端（curl 範例）：
          -d '{"cmd":"claim","f":2}'                      # 把吳認領給 Agent
 """
 import json
+import os
+import secrets
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -40,6 +42,34 @@ _waiters = {}          # id -> (Event, holder dict)
 _next_id = [1]
 _last_poll = [0.0]
 _poll_waiting = [0]    # 正在長輪詢等待的頁面請求數
+_tokens = {}           # 勢力 -> 認領 token（經橋 claim 時發放，release 時註銷）
+
+_NOTES_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sg_notes.json")
+
+
+def _load_notes():
+    try:
+        with open(_NOTES_PATH, encoding="utf-8") as fh:
+            return {int(k): v for k, v in json.load(fh).items()}
+    except Exception:
+        return {}
+
+
+def _save_notes():
+    try:
+        with open(_NOTES_PATH, "w", encoding="utf-8") as fh:
+            json.dump(_notes, fh, ensure_ascii=False, indent=1)
+    except Exception:
+        pass
+
+
+_notes = _load_notes()  # 勢力 -> [{ts, text}]，存橋端，跨局保留
+
+
+def _check_token(f, provided):
+    """勢力未經橋認領時開放；已認領則必須出示 token。"""
+    tok = _tokens.get(int(f))
+    return tok is None or (provided is not None and secrets.compare_digest(str(provided), tok))
 
 HELP = __doc__
 
@@ -57,7 +87,7 @@ def enqueue(cmd):
     return cid, ev, holder
 
 
-def call_page(cmd, timeout=30):
+def call_page(cmd, timeout=120):
     """把指令交給遊戲頁面並等結果。回 (status, payload)。"""
     if _poll_waiting[0] == 0 and time.time() - _last_poll[0] > 6:
         return 503, {"ok": False, "error": "遊戲頁面未連接：請在遊戲頁面主控台執行 SGS.bridge('http://127.0.0.1:8753')"}
@@ -120,6 +150,9 @@ class H(BaseHTTPRequestHandler):
             f = int(q.get("f", ["1"])[0])
             code, res = call_page({"cmd": "actions", "f": f})
             return self._send(code, res)
+        if u.path == "/notes":
+            f = int(q.get("f", ["0"])[0])
+            return self._send(200, {"ok": True, "f": f, "notes": _notes.get(f, [])})
         return self._send(404, {"ok": False, "error": "unknown path"})
 
     def do_POST(self):
@@ -139,11 +172,33 @@ class H(BaseHTTPRequestHandler):
                 holder["result"] = body.get("result")
                 ev.set()
             return self._send(200, {"ok": True})
+        if u.path == "/notes":
+            f = int(body.get("f", 0))
+            if not _check_token(f, body.get("token") or self.headers.get("X-Agent-Token")):
+                return self._send(403, {"ok": False, "error": "token 不符：此勢力已由其他 Agent 認領"})
+            text = str(body.get("text", "")).strip()
+            if not text:
+                return self._send(400, {"ok": False, "error": "text 不可為空"})
+            _notes.setdefault(f, []).append({"ts": time.strftime("%Y-%m-%d %H:%M"), "text": text[:1000]})
+            _save_notes()
+            return self._send(200, {"ok": True, "f": f, "count": len(_notes[f])})
         if u.path == "/cmd":
+            cmd = body.get("cmd")
+            if cmd in ("act", "mail", "ready") and "f" in body:
+                if not _check_token(body["f"], body.get("token") or self.headers.get("X-Agent-Token")):
+                    return self._send(403, {"ok": False, "error": "token 不符：此勢力已由其他 Agent 認領"})
             code, res = call_page(body)
+            if cmd == "claim" and code == 200 and isinstance(res, dict) and res.get("ok"):
+                tok = secrets.token_hex(4)
+                _tokens[int(body.get("f"))] = tok
+                res = dict(res, token=tok)
+            if cmd == "release":
+                _tokens.pop(int(body.get("f", -1)), None)
             return self._send(code, res)
         if u.path == "/act":
             f = int(q.get("f", ["1"])[0])
+            if not _check_token(f, body.get("token") or self.headers.get("X-Agent-Token") or q.get("token", [None])[0]):
+                return self._send(403, {"ok": False, "error": "token 不符：此勢力已由其他 Agent 認領"})
             code, res = call_page({"cmd": "act", "f": f, "action": body})
             return self._send(code, res)
         if u.path == "/advance":

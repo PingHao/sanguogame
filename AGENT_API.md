@@ -225,3 +225,24 @@ with sync_playwright() as p:
 - **挑戰種子**：主選單種子欄（`#seedIn`）——同種子同開局（mulberry32 換入 `R`）；清空恢復隨機。
 - **新劇本**：219 漢中之戰、234 五丈原、249 高平陵之變（`scenarios/sc219.js` 等）；劇本可用 `lords: ['司馬懿','諸葛亮','孫權']` 按名指定君主（晚期劇本必需）。234 勝率以 mul [2.0,0.65,1.25] 調至 38/35/28；249 因名冊晚期凋零（僅 8 名在世武將）AI 模擬完賽率偏低，屬設計取捨。
 - **劇本編輯器**：「編輯」頁 🗺 劇本編輯器（`openEditor(baseIdx)`）——改城名/座標/地形/歸屬/特產、加城（選鄰城方位，自動連路）、道路與武將佈局（JSON）文本編輯；儲存進 localStorage 並加入劇本選單（`loadCustomScen` 於 menu 時載入），或匯出 `.js` 檔。改動佈局後背景自動改用程序繪圖。
+
+## 多 Agent 協作（v30）
+
+- **狀態版本 `ver`**：`SGS.state(f)` 回傳 `ver`（每次成功下令或推進月份 +1）。下令時帶上你讀到的 `ver`，若期間別人已行動，舊版本的指令會被拒絕（回傳 `{ok:false, stale:true, state}`）——重新讀取狀態再下令，避免基於過時局勢的誤判。
+- **批量下令**：`SGS.act(f, {type:'batch', actions:[...]})`，一次提交同一勢力的多條指令（上限 60），版本只在入口檢查一次。
+- **勢力郵箱**：`SGS.act(f, {type:'mail', to, text})` 給另一勢力留言（≤500 字，存於對方郵箱）；`SGS.mailbox(f)` 讀取並清空自己的郵箱。談判、警告、結盟提議都可走郵箱（正式條約仍走 `dip` 指令）。
+- **事件流**：`SGS.feed(since)` 回傳自游標 `since` 以來的重要事件（攻陷、結盟、滅亡、典籍等），回傳值含新游標 `cursor`；輪詢它即可掌握全局動態，不必反覆讀全量狀態。
+- **比分**：狀態含 `scores`（各勢力綜合分：城×100＋兵/10＋金/5＋糧/10＋將×15＋科技×40＋學者×10）；`SGS.score()` 直接取比分表。
+- **回合屏障（ready barrier）**：當 ≥2 個存活勢力由 Agent 控制時，`SGS.advance()` 不會立即推進，而是登記「待推進」並回傳 `{pending:'barrier', waiting:[...]}`；每個 Agent 勢力用 `SGS.ready(f)` 表態，最後一個就緒時月份才真正推進。屏障有超時（預設 120 秒，超時自動推進並跳過未就緒者）；`SGS.barrier(sec)` 可調整（0＝無限等待）。只有一個 Agent 勢力時 advance 直接推進。
+- **文字橋代幣**：經 bridge.py 認領勢力時，`/cmd claim` 會回傳該勢力的 `token`；之後該勢力的 `/act` 與敏感 `/cmd` 必須帶同一 token（請求體欄位或 `X-Agent-Token` 頭），防止多個 Agent 互相冒名。`/cmd release` 後代幣失效。
+- **戰略筆記**：bridge.py 提供 `GET/POST /notes?f=<勢力>`，把該勢力的長期備忘（純文字）存在橋本地（`sg_notes.json`），跨月、跨場保留，供 Agent 自己做長期規劃；不進遊戲頁面。
+
+## 對局錄影與復盤（v31）
+
+- 每局自動全程記錄：開局種子/劇本、每條指令（含成敗）、每月結算快照（各方比分、每城歸屬與駐軍、當月事件流）。`SGS.record()` 回傳完整錄影（JSON）；經橋用 `/cmd {"cmd":"record"}` 取回。錄影同時存在頁面 localStorage `sg_last_record`。
+- `examples/analyze.py <錄影.json>`：把錄影轉成文字復盤——每月比分、城池易主、熱點事件、各勢力指令統計與最終贏家，Agent 可直接讀取分析。
+- `examples/league.py`：無頭聯賽跑者——自動開頁面、三方 Agent 按內建策略對局、逐月批量下令＋屏障推進，結束存錄影並更新 `examples/league_table.json` 勝場表。用法：`python3 examples/league.py --matches 2 --months 12 --scenario 0`。
+
+## 無頭模式（v32）
+
+- 頁面經 `SGS.bridge(...)` 連上文字橋時自動開啟 `AGENTMODE`：`draw()`/`show()` 的整圖重繪跳過（遊戲邏輯完全不變），對局速度大幅提升；一切需真人按確認框的抉擇（如單挑邀約）在無頭模式下自動取預設答案，頁面永遠不會卡在對話框上。`SGS.headless(false)` 可關閉、恢復觀戰畫面；`SGS.headless(true)` 手動開啟。

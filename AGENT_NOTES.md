@@ -314,3 +314,10 @@
 - **v29 八點子全包**：世代交替 `persSucceed`（傳位成年子女，繼承家資/名聲/人脈比例，`PERS.gen/parentName`，引退窗按鈕）；在野營生 `persTeach/persHeal/persHero`（`PERS.deeds` 計次，25 次解鎖專屬結局評定）；會盟討伐 `coalitionTick`（掛 economy 月結，≥45% 觸發、<30% 解散，玩家經 propose 受邀）；補給線 `suppliedSet/isSupplied`（BFS 自都城，斷絕城稅糧×0.85、士氣-12、出征耗糧 n/2，面板標 ⚠）；太守 `setGov/govMul/aiGov`（武將卡按鈕，政績 (pol-60)/250 乘稅糧，AI 每月自動任命）；成就 `ACH/unlockAch/openAch`（localStorage `sg_ach_v1`，鉤 checkEnd/economy/persEnding/coalitionTick；`EXEC_N` 於 capAct 斬首計數、`STARTC` 於 start() 記錄）；種子 `setSeed/applySeedInput`（`R` 改 let，mulberry32，主選單 `#seedIn`）；劇本編輯器 `openEditor/edBuild/edSave/edExport`（localStorage `sg_custom_scen`，menu 載入；改佈局自動轉 proc 背景）；新劇本 sc219/sc234/sc249（`lords` 按名指定君主，initGame 在 placeOfficers 前套用）。SGS version '29'。測試 `test34.js`（25 項：補給斷鏈、太守增益、會盟成形、種子可重現、234 君主與死亡名單、219 關羽駐荊州、在野三路、傳位二代＋成就、編輯器建檔並開局）。
 
 - **v29.1 自查修復（2026-11-28 review）**：先寫探針 `test35.js` 坐實四 bug 再修——(1) 同名子女：雙胞胎同名時兩人都入名冊卻共用一個身分（`grownKids` 按名查找只命中第一人），成年時自動改名避重（次/三/四）；(2) 被俘子女不得繼承：`grownKids` 與 `persSucceed` 雙重排除 `cap` 者（原可傳位給俘虜，主角會卡在俘虜狀態）；(3) 編輯器重複儲存同名劇本會在 localStorage 疊加，改按名去重；(4) `STARTC` 跨局殘留：initGame 一併重置（否則先玩 2 城局再玩立志自立統一可能誤觸「弱者逆襲」）。另確認種子確定性完整（全檔無直接 Math.random 呼叫）。全套 22 個測試檔綠。
+
+## v30–v32（多 Agent 協作包＋錄影＋無頭模式）
+
+- v30：SGS 狀態版本 ver（過時指令拒收）、batch 批量下令、勢力郵箱 mail/mailbox、事件流 feed、比分 scores/score、ready 回合屏障（advance 待所有 Agent 勢力 ready，預設 120s 超時，SGS.barrier 可調）；bridge 認領代幣（claim 回 token，act/敏感 cmd 需帶）＋ /notes 戰略筆記（存 sg_notes.json）。
+- v31：對局錄影 REC——initGame 開錄（種子/劇本），sgsAct 記每條指令（recSan 白名單清洗，批量信封跳過、子指令自記），doAdvance 結算前記 month 快照（比分/每城歸屬/駐軍/當月 feed），每月存 localStorage sg_last_record，上限 6000 條；SGS.record() 與橋 /cmd record 取回。examples/analyze.py 文字復盤；examples/league.py 無頭聯賽（批量＋屏障，存 records/ 與 league_table.json）。
+- v32：無頭模式 AGENTMODE——連橋自動開啟，draw()/show() 直接返回（邏輯不變）；ask() 在 AGENTMODE 下取預設答案【修復：無頭 Chrome 里 confirm() 單挑邀約會永久凍結頁面——聯賽屢屢卡死第 2 月的真兇】；SGS.headless(on) 手動開關。修復後聯賽 12 個月一場僅約 4 秒。
+- 測試：test36（v30 協作 18）、test37（v31 錄影 10）、test38（v32 無頭 13）；test18 已對齊屏障協議（advance 後 ready 才推進）。
