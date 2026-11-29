@@ -753,7 +753,7 @@ const cand=offs(c.id,f).filter(x=>!isLord(x)).sort((a,b)=>b.pol-a.pol)[0];
 if(cand)c.gov=O.indexOf(cand);else if(c.gov!==undefined)delete c.gov})}
 // ===== 會盟討伐 =====
 let COAL=null,EXEC_N=0,STARTC=0;
-let ADVR={0:-1,1:-1,2:-1,3:-1},ADVCACHE={},ADVCHK=-1,ADVQ={},ADVLIST=[],ADVCITY=[];
+let ADVR={0:-1,1:-1,2:-1,3:-1},ADVCACHE={},ADVCHK=-1,ADVQ={},ADVLIST=[],ADVCITY=[],ADVMSG=[];
 function coalitionTick(){if(over)return;const aliveF=FALL.filter(f=>alive(f));
 if(aliveF.length<3){COAL=null;return}
 const tot=aliveF.reduce((s,f)=>s+power(f),0);if(!tot)return;
@@ -1125,21 +1125,22 @@ if(big!==undefined&&big>=0)out.push({txt:`${F[big].n}已有 ${C.filter(c=>c.o===
 const un=C.filter(c=>c.o===me&&!c.auto).length;
 if(myN>=6&&un>=4)out.push({txt:`你手下 ${myN} 座城，${un} 座還沒委任——把後方城池委任內政，每月能省下大把操作。`,act:{t:'delegAll'},city:-1});
 return out}
-function advExec(s){if(!s)return;const c=s.city>=0?C[s.city]:null;ADVCACHE={};
-if(s.act.t==='cmd'){const o=c?advBestOff(c,'pol'):null;if(o)cmdDo(O.indexOf(o),s.act.cmd);else flashSay('🪶 該城沒有可用的武將了。')}
+function advSay(m){ADVMSG=[m];flashSay(m)}
+function advExec(s,quiet){if(!s)return;const c=s.city>=0?C[s.city]:null;ADVCACHE={};const f0=FEEDN;
+if(s.act.t==='cmd'){const o=c?advBestOff(c,'pol'):null;if(o)cmdDo(O.indexOf(o),s.act.cmd);else advSay('🪶 該城沒有可用的武將了。')}
 else if(s.act.t==='reward'){cmdDo(s.act.who,'reward')}
-else if(s.act.t==='recruit'){const o=c?advBestOff(c,'int'):null;if(o&&O[s.act.who])doRecruit(o,O[s.act.who]);else flashSay('🪶 該城沒有可用的武將了。')}
-else if(s.act.t==='strat'){const o=c?advBestOff(c,'int'):null;if(o)doTarget({i:O.indexOf(o),c:c.id,t:s.act.cmd},s.act.to);else flashSay('🪶 該城沒有可用的武將了。')}
-else if(s.act.t==='attack'){const o=c?advBestOff(c,'war'):null;if(o)openAttack(o,c,C[s.act.to],Math.min(2500,Math.floor(c.troops*.8)));else flashSay('🪶 該城沒有可出征的武將了。')}
-else if(s.act.t==='transport'){const from=C[s.act.from];const o=from?offs(from.id,me).filter(x=>!x.acted&&!x.mv&&!x.army).sort((a,b)=>b.pol-a.pol)[0]:null;if(o&&c){openTransport(o,from,c);trUI.f=Math.max(0,Math.min(s.act.amt||0,Math.floor(from.food)));trPaint()}else flashSay('🪶 來源城沒有可押運的武將了。')}
+else if(s.act.t==='recruit'){const o=c?advBestOff(c,'int'):null;if(o&&O[s.act.who])doRecruit(o,O[s.act.who]);else advSay('🪶 該城沒有可用的武將了。')}
+else if(s.act.t==='strat'){const o=c?advBestOff(c,'int'):null;if(o)doTarget({i:O.indexOf(o),c:c.id,t:s.act.cmd},s.act.to);else advSay('🪶 該城沒有可用的武將了。')}
+else if(s.act.t==='attack'){const o=c?advBestOff(c,'war'):null;if(o)openAttack(o,c,C[s.act.to],Math.min(2500,Math.floor(c.troops*.8)));else advSay('🪶 該城沒有可出征的武將了。')}
+else if(s.act.t==='transport'){const from=C[s.act.from];const o=from?offs(from.id,me).filter(x=>!x.acted&&!x.mv&&!x.army).sort((a,b)=>b.pol-a.pol)[0]:null;if(o&&c){openTransport(o,from,c);trUI.f=Math.max(0,Math.min(s.act.amt||0,Math.floor(from.food)));trPaint()}else advSay('🪶 來源城沒有可押運的武將了。')}
 else if(s.act.t==='deleg'){if(c)toggleDeleg(c.id)}
 else if(s.act.t==='delegAll'){delegAll()}
 else if(s.act.t==='dip'){dipPanel()}
-draw();show()}
+draw();show();if(!quiet){const news=FEED.filter(e=>e.n>f0).map(e=>e.text);if(news.length)ADVMSG=news.slice(-4)}}
 function advExecIdx(n){const s=ADVLIST[n];advExec(s);if(document.getElementById('modal').style.display==='flex')advPanel()}
-function advExecCity(n){advExec(ADVCITY[n])}
-function advExecAll(){const all=[];adviseGlobal().forEach(s=>all.push(s));C.filter(c=>c.o===me).forEach(c=>adviseCity(c).forEach(s=>all.push(s)));let n=0,skip=0;for(const s of all){if(['attack','transport','dip'].includes(s.act.t)){skip++;continue}advExec(s);n++}flashSay(`🪶 已採納軍師 ${n} 項建議${skip?`（${skip} 項出征／輸送／外交需你親自確認，已跳過）`:''}`)}
-function advAppoint(i){ADVR[me]=i;ADVCACHE={};log(`🪶 ${O[i].n}受任為${F[me].n}軍師。`);advPanel();draw();show()}
+function advExecCity(n){advExec(ADVCITY[n]);if(ADVMSG.length)flashSay(ADVMSG.join('<br>'))}
+function advExecAll(){const f0=FEEDN;const all=[];adviseGlobal().forEach(s=>all.push(s));C.filter(c=>c.o===me).forEach(c=>adviseCity(c).forEach(s=>all.push(s)));let n=0,skip=0;for(const s of all){if(['attack','transport','dip'].includes(s.act.t)){skip++;continue}advExec(s,1);n++}const news=FEED.filter(e=>e.n>f0).map(e=>e.text);if(news.length)ADVMSG=news.slice(-5);flashSay(`🪶 已採納軍師 ${n} 項建議${skip?`（${skip} 項出征／輸送／外交需你親自確認，已跳過）`:''}`);if(document.getElementById('modal').style.display==='flex')advPanel()}
+function advAppoint(i){ADVR[me]=i;ADVCACHE={};ADVMSG=[];log(`🪶 ${O[i].n}受任為${F[me].n}軍師。`);advPanel();draw();show()}
 function advPick(){const list=O.map((o,i)=>[o,i]).filter(([o])=>o.o===me&&!o.dead).sort((a,b)=>b[0].int-a[0].int);showModal(`<h3>🪶 任命軍師（按智力排序）</h3><div style="max-width:520px;line-height:2">${list.map(([o,i])=>`<button onclick="advAppoint(${i})">${o.n}（智${o.int}${o.tr?'・'+o.tr:''}）</button>`).join(' ')}</div><div style="margin-top:10px"><button onclick="advPanel()">返回</button></div>`)}
 function advPanel(){if(!C||me<0)return;if(PERS){showModal('<h3>🪶 軍師進言</h3><div>立志模式下你身為武將，不是君主——沒有軍師向你進言。</div><div style="margin-top:10px"><button onclick="closeModal()">關閉</button></div>');return}
 const adv=advOf(me);ADVLIST=[];const reg=s=>{ADVLIST.push(s);return ADVLIST.length-1};
@@ -1147,6 +1148,7 @@ let h='<h3>🪶 軍師進言</h3>';
 if(!adv){h+='<div>本勢力目前沒有軍師。</div><div style="margin-top:8px"><button onclick="advPick()">任命軍師</button> <button onclick="closeModal()">關閉</button></div>';showModal(h);return}
 const q=advQuality(adv);
 h+=`<div style="display:flex;gap:12px;align-items:center"><img src="${portraitOf(adv)}" style="width:64px;height:64px;object-fit:cover;border-radius:10px" onerror="this.style.display='none'"><div><b style="font-size:18px">${adv.n}</b>（智 ${adv.int}${adv.tr?'・'+adv.tr:''}）<br><small>${q>=88?'算無遺策——他的建議，通常就是最優解。':q>=70?'謀略不錯，大方向可信，小節自己斟酌。':q>=52?'有些見識，但優先級常常排錯——聽一半就好。':'才智平平卻自信滿滿——他的建議，務必自己先想一遍。'}</small></div></div>`;
+if(ADVMSG.length)h+='<div style="background:linear-gradient(180deg,#e8c97a,#c9a44e);color:#3a2a12;border-radius:10px;padding:8px 12px;margin:10px 0;line-height:1.7">'+ADVMSG.map(m=>'✔ '+m).join('<br>')+'</div>';
 const gl=adviseGlobal();if(gl.length)h+='<div style="margin-top:10px"><b>🌍 大勢</b>'+gl.map(s=>`<div style="margin:4px 0">・${s.txt} <button onclick="advExecIdx(${reg(s)})">採納</button></div>`).join('')+'</div>';
 let any=false;for(const c of C.filter(x=>x.o===me)){const sugs=adviseCity(c);if(!sugs.length)continue;any=true;h+=`<div style="margin-top:10px"><b>${c.n}</b>${sugs.map(s=>`<div style="margin:4px 0">・${s.txt} <button onclick="advExecIdx(${reg(s)})">採納</button></div>`).join('')}</div>`}
 if(!any)h+='<div style="margin-top:10px">各城暫無要事，天下相對太平。</div>';
@@ -1752,7 +1754,7 @@ function sgsOfficer(x){const st=x.dead?'陣亡':x.cap!==undefined?'俘虜（被 
 return{i:O.indexOf(x),n:x.n,f:x.o,c:x.c,war:x.war,int:x.int,pol:x.pol,loy:x.loy,tr:x.tr,age:Math.max(1,year-(x.birth||190)+1),amb:x.amb||0,xp:x.xp||0,item:itemOf(O.indexOf(x)),status:st}}
 function sgsState(f){if(!C)return{started:false};const pf=f===undefined?me:f,camps=AR.filter(a=>a.sg&&!a.dead);
 const campOf=id=>camps.find(a=>a.to===id);
-return{started:true,version:'36',ver:SGSVER,scores:(typeof scoreTable==='function'?scoreTable():[]),pers:(typeof PERS!=='undefined'&&PERS&&O&&O[PERS.who])?{who:PERS.who,name:O[PERS.who].n,faction:O[PERS.who].o,rank:persRank(),merit:PERS.merit,fame:PERS.fame,gold:PERS.gold,skills:PERS.skills,bond:PERS.bond,acted:PERS.acted,mission:PERS.mission,spouse:PERS.spouse?PERS.spouse.n:null,children:(PERS.children||[]).length,storiesDone:(PERS.storyDone||[]).length,cargo:PERS.cargo||{},profit:Math.floor(PERS.profit||0)}:null,year,month,season:SEASON[month-1],weather,wind,turn,over,winner:over?(FALL.find(alive)!==undefined?FALL.find(alive):null):null,
+return{started:true,version:'37',ver:SGSVER,scores:(typeof scoreTable==='function'?scoreTable():[]),pers:(typeof PERS!=='undefined'&&PERS&&O&&O[PERS.who])?{who:PERS.who,name:O[PERS.who].n,faction:O[PERS.who].o,rank:persRank(),merit:PERS.merit,fame:PERS.fame,gold:PERS.gold,skills:PERS.skills,bond:PERS.bond,acted:PERS.acted,mission:PERS.mission,spouse:PERS.spouse?PERS.spouse.n:null,children:(PERS.children||[]).length,storiesDone:(PERS.storyDone||[]).length,cargo:PERS.cargo||{},profit:Math.floor(PERS.profit||0)}:null,year,month,season:SEASON[month-1],weather,wind,turn,over,winner:over?(FALL.find(alive)!==undefined?FALL.find(alive):null):null,
 you:pf,control:{...CTRL},dipLeft:DIPB[pf],embargoes:Object.keys(EMB),
 factions:FALL.filter(alive).map(g=>({f:g,n:F[g].n,cities:C.filter(c=>c.o===g).length,troops:C.filter(c=>c.o===g).reduce((s,c)=>s+Math.floor(c.troops),0),gold:C.filter(c=>c.o===g).reduce((s,c)=>s+Math.floor(c.gold),0),food:C.filter(c=>c.o===g).reduce((s,c)=>s+Math.floor(c.food),0),eco:Math.round(ecoPower(g)),mode:MODE[g],scholars:SCH[g],tech:TECH[g].slice(),modern:MODTECH.filter(m=>hasMod(g,m.k)).map(m=>m.k),lord:O[lord[g]]?O[lord[g]].n:null,control:CTRL[g]})),
 cities:C.map(c=>({id:c.id,n:c.n,o:c.o,ownerName:F[c.o].n,troops:Math.floor(c.troops),gold:Math.floor(c.gold),food:Math.floor(c.food),farm:c.farm,com:c.com,order:c.order,mor:c.mor,unit:c.unit,terr:c.terr,auto:!!c.auto,adj:c.adj.slice(),besiegedBy:campOf(c.id)?campOf(c.id).f:null,campTroops:campOf(c.id)?Math.floor(campOf(c.id).n):0,officers:offs(c.id,c.o).map(x=>x.n)})),
@@ -1855,14 +1857,15 @@ act 回傳 {ok:true, messages:[新戰報], state} 或 {ok:false, error}。ok 只
 純文字接入（推薦）：先跑 examples/bridge.py，再在主控台執行 SGS.bridge('http://127.0.0.1:8753')，Agent 只要用 HTTP 讀純文字、回純文字即可，不需要瀏覽器工具（見 AGENT_API.md）。SGS.text(勢力) 可直接讀文字版局勢。
 注意：所有 Agent 必須共用同一個頁面實例（同一個瀏覽器分頁）；另開視窗是另一局。隨機事件抉擇只屬於相機（人類）勢力。
 立志模式（扮演單一武將的養成玩法）：主選單 persSetup() 開局選角後，state.pers 是主角狀態（功績/名聲/技能/主命）；act({type:'pers',act:'train'|'visit'|'move'|'serve'|'resign'|'mgen'|'mexec'|'rise'|'advance',skill/officer/city}) 操作主角，每月一動，advance 推進世界。自立成功後 PERS 結束，遊戲轉為操控自立勢力（me=3）。立志深化（v27）：可結婚成家（act:'marry'，lady 傳 LADIES 名、或 officer 傳貂蟬序號且親密≥85），子女成年（14 歲）後自動成為武將；名將有專屬劇情（如趙雲長坂坡），觸發時 state.pers 不變、advance 對 Agent 自動選第一個選項，人類則在面板抉擇。
-多人協作（v30）：state 帶 ver（局勢版本）與 scores（計分表）；act 可帶 ver，版本不符會被拒（stale）並回最新 state——據此決策才不會對著舊局勢下令。批量下令：act({type:'batch',actions:[...]}) 一次送出整月指令（上限 60）。回合屏障：有 ≥2 個 agent 勢力時，advance() 先等待所有 agent 勢力呼叫 SGS.ready(f)（或橋 /cmd {"cmd":"ready","f":n}）才結算，逾時預設 120 秒（SGS.barrier(秒) 可調、0 為無限等）。事件饋送：SGS.feed(since) / 橋 {"cmd":"feed","since":n} 讀上次之後的全部戰報（帶 cursor）。Agent 通信：act({type:'mail',to:勢力,text}) 寄信，SGS.mailbox(f) / 橋 {"cmd":"mailbox"} 讀取（讀後清空）。計分：SGS.score()（城100＋兵/10＋金/5＋糧/10＋將15＋科技40/級＋學者10），供限時賽判定。軍師進言（v36）：每勢力一位軍師（預設由全勢力智力最高者擔任，可在「🪶 軍師」面板更換任命）。他對你每一座城發表建議：民心危機、糧荒、強敵壓境、忠誠浮動、在野人才、農商落後、出征機會、流言目標、委任減負……每條建議都有「採納」按鈕，一鍵執行（自動派最合適的武將）；面板底部「採納全部」一次處理內政類建議（出征／輸送／外交仍需你單獨確認）——主打減少每月逐城點按的煩瑣。選城時右側面板也會顯示該城的進言。建議品質由軍師智力決定：智≥88 基本是最優解；70+ 大方向可信；52+ 優先級常排錯；更低的可能自信滿滿地出餿主意（例如叫你去打最強的鄰城）——面板會寫明他的成色，自己判斷。敵軍逼近你的城、存糧將盡時，軍師會主動跳出急報。立志模式無軍師（你不是君主）。
+多人協作（v30）：state 帶 ver（局勢版本）與 scores（計分表）；act 可帶 ver，版本不符會被拒（stale）並回最新 state——據此決策才不會對著舊局勢下令。批量下令：act({type:'batch',actions:[...]}) 一次送出整月指令（上限 60）。回合屏障：有 ≥2 個 agent 勢力時，advance() 先等待所有 agent 勢力呼叫 SGS.ready(f)（或橋 /cmd {"cmd":"ready","f":n}）才結算，逾時預設 120 秒（SGS.barrier(秒) 可調、0 為無限等）。事件饋送：SGS.feed(since) / 橋 {"cmd":"feed","since":n} 讀上次之後的全部戰報（帶 cursor）。Agent 通信：act({type:'mail',to:勢力,text}) 寄信，SGS.mailbox(f) / 橋 {"cmd":"mailbox"} 讀取（讀後清空）。計分：SGS.score()（城100＋兵/10＋金/5＋糧/10＋將15＋科技40/級＋學者10），供限時賽判定。窗口內結果（v37）：軍師面板裡點「採納」，執行結果直接以金色橫幅顯示在面板頂部（採納全部會逐項列出），不再只丟到被彈窗遮住的角落日誌——比照出征窗口（v35）的原則：命令的結果必須在下命令的窗口裡看得見。面板外（城池面板）採納則以醒目橫幅播報結果。
+軍師進言（v36）：每勢力一位軍師（預設由全勢力智力最高者擔任，可在「🪶 軍師」面板更換任命）。他對你每一座城發表建議：民心危機、糧荒、強敵壓境、忠誠浮動、在野人才、農商落後、出征機會、流言目標、委任減負……每條建議都有「採納」按鈕，一鍵執行（自動派最合適的武將）；面板底部「採納全部」一次處理內政類建議（出征／輸送／外交仍需你單獨確認）——主打減少每月逐城點按的煩瑣。選城時右側面板也會顯示該城的進言。建議品質由軍師智力決定：智≥88 基本是最優解；70+ 大方向可信；52+ 優先級常排錯；更低的可能自信滿滿地出餿主意（例如叫你去打最強的鄰城）——面板會寫明他的成色，自己判斷。敵軍逼近你的城、存糧將盡時，軍師會主動跳出急報。立志模式無軍師（你不是君主）。
 三項實測修正（v35）：① 點地圖上的部隊／輸送標記，詳情直接顯示在右側面板（不再彈窗），點城池或「‹ 城池」返回。② 流言改版：不能對本勢力城池，可對任何其他城池（不限相鄰、不限交戰狀態），代價是移動成本——武將喬裝潛行前往（路程按地圖距離計算），抵達時才散布流言，之後返程，往返月數就是成本。③ 出征窗口會在窗口內即時提示兵糧不足（拖動兵力時就標紅），兵糧不夠時出擊不會執行、原因就寫在窗口裡，不再默默無反應；金不足改無計略出擊也會跳出醒目提示。
 部隊資訊與行動紀錄（v34）：地圖上的部隊標記（軍／圍）與輸送隊標記（運）都可以點，彈出將領、兵力、兵種、陣形、士氣、路線與剩餘月數。你在遊戲裡的每一步行動（武將指令、立志行動、外交、俘虜處置）都會自動錄進對局紀錄——不只是 Agent 的對局；「紀錄」分頁有兩個匯出鈕：📼 匯出紀錄（JSON 全量，可用 examples/analyze.py 回放）、📜 匯出戰報（Markdown 文字，按月排好你的指令與戰報）。存檔是「現在的狀態」，紀錄是「全程做過什麼」，兩者不同。
 立志可玩性（v33）：立志面板同時駐在左側控制欄的「🎴 立志」分頁裡，不必開著彈出窗口，關掉彈窗指令也找得到；行動結果直接顯示在面板頂部的金色橫幅（含人物頭像），不再被蓋住；討賊主命只在本勢力城池；買賣可選數量（買1/買5/買滿、賣1/全賣）；行商區有「各城行情比較」，列出每種貨物的最佳買入/賣出城與全城賣價；面板頂部有本人大頭像。
 無頭模式（v32）：連上文字橋自動開啟 AGENTMODE——跳過 draw()/show() 整圖重繪（邏輯不變），無頭對局大幅加速；SGS.headless(false) 可恢復觀戰畫面。
 對局錄影（v31）：每局自動全程記錄——開局種子/劇本、每筆 Agent 指令（sgsAct，含成敗）、每月結算快照（計分、各城歸屬與兵力、當月全部戰報）。SGS.record() 或橋 {"cmd":"record"} 取得整份 JSON；每月結算同步存 localStorage 'sg_last_record'，頁面重整不丟。賽後可用 examples/analyze.py 做文字復盤，或把 JSON 直接餵給 Agent 分析。
 經橋認領勢力會取得 token，之後 /act 與 act/mail/ready 類 /cmd 須帶 token（body 欄位或 X-Agent-Token 頭）；橋另有 GET/POST /notes?f= 策略筆記（存橋端 sg_notes.json，跨局保留）。`
-window.SGS={version:'36',help:()=>SGS_HELP,advise(){const adv=advOf(me);return{advisor:adv?{name:adv.n,int:adv.int,trait:adv.tr||''}:null,global:adviseGlobal().map(s=>s.txt),cities:C.filter(c=>c.o===me).map(c=>({city:c.n,suggestions:adviseCity(c).map(s=>s.txt)}))}},
+window.SGS={version:'37',help:()=>SGS_HELP,advise(){const adv=advOf(me);return{advisor:adv?{name:adv.n,int:adv.int,trait:adv.tr||''}:null,global:adviseGlobal().map(s=>s.txt),cities:C.filter(c=>c.o===me).map(c=>({city:c.n,suggestions:adviseCity(c).map(s=>s.txt)}))}},
 start(f=1,sc=0,df='normal'){const s=document.getElementById('sc'),d=document.getElementById('df');if(s)s.value=String(sc);if(d)d.value=df;start(f);return sgsState(f)},
 claim(f){CTRL[f]='agent';return{...CTRL}},release(f){CTRL[f]=f===me?'human':'ai';return{...CTRL}},control(){return{...CTRL}},
 state(f){return sgsState(f)},actions(f){return sgsActions(f===undefined?me:f)},act(f,a){return sgsAct(f,a)},
