@@ -204,6 +204,29 @@ body.f-lg #flash{font-size:28px} body.f-xl #flash{font-size:32px}
 
 /* ===== v23.1 弹窗层级：典籍/弹窗永远在悬浮面板之上 ===== */
 #modal{z-index:200}
+
+/* ===== v40 版面重整：四角定位・單一面板語言・去除疊加描邊 ===== */
+#crest,#top,#portrait,#sys,#side,#log{outline:none!important}
+#crest{left:12px;top:12px;width:356px;max-width:356px;padding:10px 14px;border:1px solid rgba(255,211,107,.30);border-radius:14px;background:linear-gradient(180deg,rgba(34,26,16,.93),rgba(20,15,9,.95));box-shadow:0 12px 30px rgba(0,0,0,.45)}
+#top{left:50%;transform:translateX(-50%);top:12px;margin-left:0;width:max-content;max-width:min(520px,calc(100vw - 652px));border:1px solid rgba(255,211,107,.30);border-radius:14px;padding:8px 18px;background:linear-gradient(180deg,rgba(34,26,16,.93),rgba(20,15,9,.95));box-shadow:0 12px 30px rgba(0,0,0,.45);justify-content:center}
+#portrait{right:12px;top:12px;width:200px;border:1px solid rgba(255,211,107,.30);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+#sys{left:12px;width:300px;padding:10px;flex-wrap:nowrap;overflow:hidden;border:1px solid rgba(255,211,107,.30);border-radius:14px;background:linear-gradient(180deg,rgba(34,26,16,.93),rgba(20,15,9,.95));box-shadow:0 12px 30px rgba(0,0,0,.45);max-height:52dvh}
+#log{left:12px;bottom:12px;width:400px;height:27dvh;border:1px solid rgba(255,211,107,.30);border-radius:14px;background:linear-gradient(180deg,rgba(34,26,16,.93),rgba(20,15,9,.95));box-shadow:0 12px 30px rgba(0,0,0,.45)}
+#side{right:12px;bottom:12px;width:360px;max-height:54dvh;border:1px solid rgba(255,211,107,.30);border-radius:14px;background:linear-gradient(180deg,rgba(34,26,16,.93),rgba(20,15,9,.95));box-shadow:0 12px 30px rgba(0,0,0,.45)}
+#legend{left:436px;right:396px;bottom:12px;transform:none;max-width:none;text-align:center;border:1px solid rgba(255,211,107,.22);border-radius:999px;padding:5px 14px;background:linear-gradient(180deg,rgba(34,26,16,.85),rgba(20,15,9,.9));box-shadow:0 8px 22px rgba(0,0,0,.35)}
+#flash{top:154px}
+#sysTabs{flex:none}
+.sysPage.on{flex:1 1 auto;min-height:0;overflow-y:auto}
+#legend{white-space:normal;line-height:1.5}
+@media(max-width:900px){
+#crest{width:auto;max-width:62vw}
+#top{max-width:94vw}
+#portrait{width:120px}
+#sys{width:212px;max-height:46dvh}
+#log{width:min(400px,58vw);height:20dvh}
+#side{width:auto;left:8px;right:8px;max-height:44dvh}
+#legend{display:none}
+}
 </style></head><body>
 <div id="left"><div id="top"><span id="date"></span><span id="hint" class="hint"></span><button onclick="endTurn()">結束回合 ▶</button><button id="sysTg" onclick="sysToggle()" style="background:linear-gradient(180deg,#5a4a28,#403418);color:var(--gold);font-size:12.5px;padding:6px 11px">⚙ 選單 ▲</button></div>
 <div id="sys"><button onclick="saveGame()">💾 存檔</button><button onclick="loadGame()">📂 讀檔</button><button onclick="loadAuto()">⏪ 自動存檔</button><button id="tg" onclick="toggleAuto()"></button><button onclick="if(!C||over||confirm('回到主選單？未存檔的進度將遺失。'))toMenu()">🏠 主選單</button><button onclick="undoTurn()">↩ 復原本回合</button><button onclick="advPanel()">🪶 軍師</button><button onclick="dipPanel()">🕊 外交</button><button onclick="delegAll()">🗂 全部委任開/關</button><button onclick="autoplay()">🤖 託管</button><button onclick="createOfficer()">✨ 自創武將</button><button onclick="toggleFilter()">📜 戰報篩選</button><button onclick="openChron()">📖 史冊</button><button onclick="exportRecord()">📼 匯出紀錄</button><button onclick="exportReplay()">📜 匯出戰報</button><button onclick="openBio()">📜 列傳</button><button onclick="openAtlas()">📚 圖鑑</button><button onclick="openHist()">📈 消長</button><button onclick="openAch()">🏆 成就</button><button onclick="openLitIndex()">📜 典籍</button><button id="fnt" onclick="cycleFont()">🔤 字體：中</button><button id="mds" onclick="openMode()">🏛 模式：軍事</button><button id="persBtn" onclick="openPers()" style="display:none">🎴 立志</button><button id="sn" onclick="toggleSnd()"></button><button onclick="simulate(20,240)">🧪 模擬測試</button><button onclick="openCheck()">🔍 自檢</button><button onclick="openHelp()">📖 說明</button><button onclick="exportGame()">匯出</button><button onclick="document.getElementById('imp').click()">匯入</button><input type="file" id="imp" accept=".json" style="display:none" onchange="importGame(this)"><button class="ed" onclick="openOfficers()">🛠 武將編輯</button><button class="ed" onclick="openState()">🗺 存檔編輯</button><button class="ed" onclick="openParams()">⚙ 參數設定</button><button class="ed" onclick="openEditor()">🗺 劇本編輯器</button><span id="auto"></span></div>
@@ -1791,7 +1814,7 @@ function sgsOfficer(x){const st=x.dead?'陣亡':x.cap!==undefined?'俘虜（被 
 return{i:O.indexOf(x),n:x.n,f:x.o,c:x.c,war:x.war,int:x.int,pol:x.pol,loy:x.loy,tr:x.tr,age:Math.max(1,year-(x.birth||190)+1),amb:x.amb||0,xp:x.xp||0,item:itemOf(O.indexOf(x)),status:st}}
 function sgsState(f){if(!C)return{started:false};const pf=f===undefined?me:f,camps=AR.filter(a=>a.sg&&!a.dead);
 const campOf=id=>camps.find(a=>a.to===id);
-return{started:true,version:'39',ver:SGSVER,scores:(typeof scoreTable==='function'?scoreTable():[]),pers:(typeof PERS!=='undefined'&&PERS&&O&&O[PERS.who])?{who:PERS.who,name:O[PERS.who].n,faction:O[PERS.who].o,rank:persRank(),merit:PERS.merit,fame:PERS.fame,gold:PERS.gold,skills:PERS.skills,bond:PERS.bond,acted:PERS.acted,mission:PERS.mission,spouse:PERS.spouse?PERS.spouse.n:null,children:(PERS.children||[]).length,storiesDone:(PERS.storyDone||[]).length,cargo:PERS.cargo||{},profit:Math.floor(PERS.profit||0)}:null,year,month,season:SEASON[month-1],weather,wind,turn,over,winner:over?(FALL.find(alive)!==undefined?FALL.find(alive):null):null,
+return{started:true,version:'40',ver:SGSVER,scores:(typeof scoreTable==='function'?scoreTable():[]),pers:(typeof PERS!=='undefined'&&PERS&&O&&O[PERS.who])?{who:PERS.who,name:O[PERS.who].n,faction:O[PERS.who].o,rank:persRank(),merit:PERS.merit,fame:PERS.fame,gold:PERS.gold,skills:PERS.skills,bond:PERS.bond,acted:PERS.acted,mission:PERS.mission,spouse:PERS.spouse?PERS.spouse.n:null,children:(PERS.children||[]).length,storiesDone:(PERS.storyDone||[]).length,cargo:PERS.cargo||{},profit:Math.floor(PERS.profit||0)}:null,year,month,season:SEASON[month-1],weather,wind,turn,over,winner:over?(FALL.find(alive)!==undefined?FALL.find(alive):null):null,
 you:pf,control:{...CTRL},dipLeft:DIPB[pf],embargoes:Object.keys(EMB),
 factions:FALL.filter(alive).map(g=>({f:g,n:F[g].n,cities:C.filter(c=>c.o===g).length,troops:C.filter(c=>c.o===g).reduce((s,c)=>s+Math.floor(c.troops),0),gold:C.filter(c=>c.o===g).reduce((s,c)=>s+Math.floor(c.gold),0),food:C.filter(c=>c.o===g).reduce((s,c)=>s+Math.floor(c.food),0),eco:Math.round(ecoPower(g)),mode:MODE[g],scholars:SCH[g],tech:TECH[g].slice(),modern:MODTECH.filter(m=>hasMod(g,m.k)).map(m=>m.k),lord:O[lord[g]]?O[lord[g]].n:null,title:titleName(g),control:CTRL[g]})),
 cities:C.map(c=>({id:c.id,n:c.n,o:c.o,ownerName:F[c.o].n,troops:Math.floor(c.troops),gold:Math.floor(c.gold),food:Math.floor(c.food),farm:c.farm,com:c.com,order:c.order,mor:c.mor,unit:c.unit,terr:c.terr,auto:!!c.auto,adj:c.adj.slice(),besiegedBy:campOf(c.id)?campOf(c.id).f:null,campTroops:campOf(c.id)?Math.floor(campOf(c.id).n):0,officers:offs(c.id,c.o).map(x=>x.n)})),
@@ -1894,7 +1917,8 @@ act 回傳 {ok:true, messages:[新戰報], state} 或 {ok:false, error}。ok 只
 純文字接入（推薦）：先跑 examples/bridge.py，再在主控台執行 SGS.bridge('http://127.0.0.1:8753')，Agent 只要用 HTTP 讀純文字、回純文字即可，不需要瀏覽器工具（見 AGENT_API.md）。SGS.text(勢力) 可直接讀文字版局勢。
 注意：所有 Agent 必須共用同一個頁面實例（同一個瀏覽器分頁）；另開視窗是另一局。隨機事件抉擇只屬於相機（人類）勢力。
 立志模式（扮演單一武將的養成玩法）：主選單 persSetup() 開局選角後，state.pers 是主角狀態（功績/名聲/技能/主命）；act({type:'pers',act:'train'|'visit'|'move'|'serve'|'resign'|'mgen'|'mexec'|'rise'|'advance',skill/officer/city}) 操作主角，每月一動，advance 推進世界。自立成功後 PERS 結束，遊戲轉為操控自立勢力（me=3）。立志深化（v27）：可結婚成家（act:'marry'，lady 傳 LADIES 名、或 officer 傳貂蟬序號且親密≥85），子女成年（14 歲）後自動成為武將；名將有專屬劇情（如趙雲長坂坡），觸發時 state.pers 不變、advance 對 Agent 自動選第一個選項，人類則在面板抉擇。
-多人協作（v30）：state 帶 ver（局勢版本）與 scores（計分表）；act 可帶 ver，版本不符會被拒（stale）並回最新 state——據此決策才不會對著舊局勢下令。批量下令：act({type:'batch',actions:[...]}) 一次送出整月指令（上限 60）。回合屏障：有 ≥2 個 agent 勢力時，advance() 先等待所有 agent 勢力呼叫 SGS.ready(f)（或橋 /cmd {"cmd":"ready","f":n}）才結算，逾時預設 120 秒（SGS.barrier(秒) 可調、0 為無限等）。事件饋送：SGS.feed(since) / 橋 {"cmd":"feed","since":n} 讀上次之後的全部戰報（帶 cursor）。Agent 通信：act({type:'mail',to:勢力,text}) 寄信，SGS.mailbox(f) / 橋 {"cmd":"mailbox"} 讀取（讀後清空）。計分：SGS.score()（城100＋兵/10＋金/5＋糧/10＋將15＋科技40/級＋學者10），供限時賽判定。成就感全套（v39）：頂欄常駐「爵位＋統一進度」（👑 王　🏯 12/24 城（統一 50%））；按據城數晉爵——亭侯→縣侯→郡公→國公→王→皇帝，晉升有橫幅慶典、史冊記錄與摘要播報，登基有專屬儀式；重要攻城戰以「○○之戰」命名入史冊，以少勝多標記大捷；成就新增六項跨局分級成就（攻城略地／滅國破家／富甲天下／寶物收藏／名將如雲／天下歸一，銅銀金鑽四級，成就面板看進度）；📚 圖鑑收寶物與名將的結識收藏；📈 消長圖畫出各勢力計分的逐月曲線。
+多人協作（v30）：state 帶 ver（局勢版本）與 scores（計分表）；act 可帶 ver，版本不符會被拒（stale）並回最新 state——據此決策才不會對著舊局勢下令。批量下令：act({type:'batch',actions:[...]}) 一次送出整月指令（上限 60）。回合屏障：有 ≥2 個 agent 勢力時，advance() 先等待所有 agent 勢力呼叫 SGS.ready(f)（或橋 /cmd {"cmd":"ready","f":n}）才結算，逾時預設 120 秒（SGS.barrier(秒) 可調、0 為無限等）。事件饋送：SGS.feed(since) / 橋 {"cmd":"feed","since":n} 讀上次之後的全部戰報（帶 cursor）。Agent 通信：act({type:'mail',to:勢力,text}) 寄信，SGS.mailbox(f) / 橋 {"cmd":"mailbox"} 讀取（讀後清空）。計分：SGS.score()（城100＋兵/10＋金/5＋糧/10＋將15＋科技40/級＋學者10），供限時賽判定。版面重整（v40）：全畫面回到四角定位——左上勢力印璽（固定寬、含爵位與統一進度）、頂中日期欄（置中圓角矩形，不再橢圓裁字）、右上肖像、左列選單面板（分頁在上、按鈕整列、內容區內部捲動）、左下戰報、右下資訊面板、底中圖例（可換行）；所有面板統一邊框／圓角／陰影，去除疊加的外框線，任何面板不再互相重疊或裁字。
+成就感全套（v39）：頂欄常駐「爵位＋統一進度」（👑 王　🏯 12/24 城（統一 50%））；按據城數晉爵——亭侯→縣侯→郡公→國公→王→皇帝，晉升有橫幅慶典、史冊記錄與摘要播報，登基有專屬儀式；重要攻城戰以「○○之戰」命名入史冊，以少勝多標記大捷；成就新增六項跨局分級成就（攻城略地／滅國破家／富甲天下／寶物收藏／名將如雲／天下歸一，銅銀金鑽四級，成就面板看進度）；📚 圖鑑收寶物與名將的結識收藏；📈 消長圖畫出各勢力計分的逐月曲線。
 操作減負＋回饋（v38）：空格鍵結束回合（彈窗開著、打字時不觸發）；輸送窗口即時顯示路程與送出後餘量，空輸送會被攔下、不再白耗武將一個月；外交的結果與失敗原因直接顯示在外交面板頂部（金色橫幅），不再跳瀏覽器彈窗；成就達成有醒目播報；回合摘要新增糧食變化與「本月大事」（與你有關的戰事、攻陷、成長一目了然）。另修：外交動作改走防凍結包裝，Agent 經 SGS 用外交不再卡死頁面。
 窗口內結果（v37）：軍師面板裡點「採納」，執行結果直接以金色橫幅顯示在面板頂部（採納全部會逐項列出），不再只丟到被彈窗遮住的角落日誌——比照出征窗口（v35）的原則：命令的結果必須在下命令的窗口裡看得見。面板外（城池面板）採納則以醒目橫幅播報結果。
 軍師進言（v36）：每勢力一位軍師（預設由全勢力智力最高者擔任，可在「🪶 軍師」面板更換任命）。他對你每一座城發表建議：民心危機、糧荒、強敵壓境、忠誠浮動、在野人才、農商落後、出征機會、流言目標、委任減負……每條建議都有「採納」按鈕，一鍵執行（自動派最合適的武將）；面板底部「採納全部」一次處理內政類建議（出征／輸送／外交仍需你單獨確認）——主打減少每月逐城點按的煩瑣。選城時右側面板也會顯示該城的進言。建議品質由軍師智力決定：智≥88 基本是最優解；70+ 大方向可信；52+ 優先級常排錯；更低的可能自信滿滿地出餿主意（例如叫你去打最強的鄰城）——面板會寫明他的成色，自己判斷。敵軍逼近你的城、存糧將盡時，軍師會主動跳出急報。立志模式無軍師（你不是君主）。
@@ -1904,7 +1928,7 @@ act 回傳 {ok:true, messages:[新戰報], state} 或 {ok:false, error}。ok 只
 無頭模式（v32）：連上文字橋自動開啟 AGENTMODE——跳過 draw()/show() 整圖重繪（邏輯不變），無頭對局大幅加速；SGS.headless(false) 可恢復觀戰畫面。
 對局錄影（v31）：每局自動全程記錄——開局種子/劇本、每筆 Agent 指令（sgsAct，含成敗）、每月結算快照（計分、各城歸屬與兵力、當月全部戰報）。SGS.record() 或橋 {"cmd":"record"} 取得整份 JSON；每月結算同步存 localStorage 'sg_last_record'，頁面重整不丟。賽後可用 examples/analyze.py 做文字復盤，或把 JSON 直接餵給 Agent 分析。
 經橋認領勢力會取得 token，之後 /act 與 act/mail/ready 類 /cmd 須帶 token（body 欄位或 X-Agent-Token 頭）；橋另有 GET/POST /notes?f= 策略筆記（存橋端 sg_notes.json，跨局保留）。`
-window.SGS={version:'39',help:()=>SGS_HELP,advise(){const adv=advOf(me);return{advisor:adv?{name:adv.n,int:adv.int,trait:adv.tr||''}:null,global:adviseGlobal().map(s=>s.txt),cities:C.filter(c=>c.o===me).map(c=>({city:c.n,suggestions:adviseCity(c).map(s=>s.txt)}))}},
+window.SGS={version:'40',help:()=>SGS_HELP,advise(){const adv=advOf(me);return{advisor:adv?{name:adv.n,int:adv.int,trait:adv.tr||''}:null,global:adviseGlobal().map(s=>s.txt),cities:C.filter(c=>c.o===me).map(c=>({city:c.n,suggestions:adviseCity(c).map(s=>s.txt)}))}},
 start(f=1,sc=0,df='normal'){const s=document.getElementById('sc'),d=document.getElementById('df');if(s)s.value=String(sc);if(d)d.value=df;start(f);return sgsState(f)},
 claim(f){CTRL[f]='agent';return{...CTRL}},release(f){CTRL[f]=f===me?'human':'ai';return{...CTRL}},control(){return{...CTRL}},
 state(f){return sgsState(f)},actions(f){return sgsActions(f===undefined?me:f)},act(f,a){return sgsAct(f,a)},
