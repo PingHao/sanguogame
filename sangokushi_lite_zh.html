@@ -188,6 +188,8 @@ body.f-lg #flash{font-size:28px} body.f-xl #flash{font-size:32px}
 
 /* ===== v21.2 自查：頂欄不再被左右面板壓住 ===== */
 #top{left:472px;transform:none;margin-left:0;max-width:calc(100vw - 716px);overflow:hidden}
+#date{flex:1 1 100%;min-width:0;text-align:center}
+#crest{max-width:452px}#crest>div{min-width:0}
 #top span{min-width:0}
 #quest{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:900px){#top{left:50%;transform:translateX(-50%);max-width:94vw}}
@@ -1005,7 +1007,7 @@ C.forEach(c=>h+=cityArt(c,hi.includes(c.id)));
 C.forEach(c=>h+=cityLabel(c));
 if(weather==='雨'&&wind===0){for(let i=0;i<16;i++){const x=(i*67+turn*13)%500,y=(i*41+20)%430;h+=`<line class="rain" style="animation-delay:${(i%8)*.18}s" x1="${x}" y1="${y}" x2="${x-6}" y2="${y+16}" stroke="#bcd8ff" stroke-width="1.6" opacity=".5"/>`}}
 if(SEASON[month-1]==='冬'){for(let i=0;i<18;i++){const x=(i*53+turn*7)%500,y=(i*29+10)%430;h+=`<circle class="snow" style="animation-delay:${(i%9)*.35}s" cx="${x}" cy="${y}" r="2.2" fill="#fff" opacity=".8"/>`}}
-s.innerHTML=h;document.getElementById('date').textContent=`${year}年${month}月（${SEASON[month-1]}）　天氣：${wind>0?'東風':weather}　外交次數：${dipLeft}`+progTxt()+(quest?`　📜 詔令：${quest.txt}（剩 ${Math.max(0,quest.dl-turn)} 月，賞 ${quest.reward} 金）`:'');
+s.innerHTML=h;document.getElementById('date').textContent=`${year}年${month}月（${SEASON[month-1]}）　天氣：${wind>0?'東風':weather}　外交次數：${dipLeft}`+(quest?`　📜 詔令：${quest.txt}（剩 ${Math.max(0,quest.dl-turn)} 月，賞 ${quest.reward} 金）`:'');
 document.getElementById('hint').textContent=pend?((pend.t==='go'||pend.t==='move')?'請點選任一我方城池（':pend.t==='rumor'?'請點選任一非我方城池（':'請點選相鄰城池（')+CMD[pend.t]+'）':''}
 
 function clickCity(i){if(!C)return;
@@ -1720,7 +1722,7 @@ O.push({n:n.slice(0,4),war:w,int:i,pol:po,o:me,c:city.id,tr:'',loy:90,acted:fals
 function updCrest(){const el=document.getElementById('crest');if(!el)return;
 if(!C||me<0||inMenu){if(typeof PERS!=='undefined'&&PERS&&C&&!inMenu&&O&&O[PERS.who]){const px=O[PERS.who];el.innerHTML='<div class="big">'+px.n[0]+'</div><div><div class="nm" style="color:#e8c87a">'+px.n+'（你）</div><div class="sub">🎴 '+(px.o>=0?F[px.o].n+'・'+persRank():'在野・白身')+'｜名聲 '+PERS.fame+'｜功績 '+PERS.merit+'｜金 '+PERS.gold+'｜人在'+C[px.c].n+'</div></div>';const lgp=document.getElementById('log');if(lgp)lgp.style.display='';updPortrait();updStand();updPersBtn();return}el.innerHTML='<div class="big">三國志</div><div><div class="nm">Lite</div><div class="sub">天下大勢，分久必合</div></div>';const lg0=document.getElementById('log');if(lg0)lg0.style.display='none';updPortrait();updStand();return}
 const tot=k=>C.filter(c=>c.o===me).reduce((s,c)=>s+Math.floor(c[k]),0),ld=O[lord[me]];
-el.innerHTML='<div class="big">'+F[me].n[0]+'</div><div><div class="nm" style="color:'+F[me].c+'">'+(me===3?F[me].n:F[me].n+'軍')+'</div><div class="sub">君主 '+(ld?ld.n:'—')+'｜城 '+C.filter(c=>c.o===me).length+'｜兵 '+tot('troops')+'｜金 '+tot('gold')+'｜糧 '+tot('food')+'｜學者 '+SCH[me]+'｜模式 '+MODE_N[MODE[me]]+'</div></div>';const lg1=document.getElementById('log');if(lg1)lg1.style.display='';updPortrait();updStand();updModeBtn();updPersBtn()}
+el.innerHTML='<div class="big">'+F[me].n[0]+'</div><div><div class="nm" style="color:'+F[me].c+'">'+(me===3?F[me].n:F[me].n+'軍')+'</div><div class="sub">君主 '+(ld?ld.n:'—')+'｜城 '+C.filter(c=>c.o===me).length+'｜兵 '+tot('troops')+'｜金 '+tot('gold')+'｜糧 '+tot('food')+'｜學者 '+SCH[me]+'｜模式 '+MODE_N[MODE[me]]+'</div><div class="sub">'+progTxt().trim()+'</div></div>';const lg1=document.getElementById('log');if(lg1)lg1.style.display='';updPortrait();updStand();updModeBtn();updPersBtn()}
 function updPortrait(){const el=document.getElementById('portrait');if(!el)return;
 if(!C||me<0||inMenu){el.style.display='none';return}
 let o=null;
