@@ -430,7 +430,7 @@ function persXP(sk,g){const s=PERS.skills[sk];if(!s)return[];s.xp+=g;const x=O[P
 while(s.xp>=100&&s.lv<5){s.xp-=100;s.lv++;if(sk==='wu')x.war=Math.min(100,x.war+2);else if(sk==='zhi')x.int=Math.min(100,x.int+2);else if(sk==='zheng')x.pol=Math.min(100,x.pol+2);else{x.int=Math.min(100,x.int+1);x.pol=Math.min(100,x.pol+1)}ups.push(SKN[sk]+'升至'+s.lv+'級（能力提升）')}
 return ups}
 function persMerit(g){if(!PERS)return;PERS.merit+=g;const x=O[PERS.who];if(x&&x.o>=0){const r=persRank();if(PERS.rankName&&r!==PERS.rankName){PERS.rankName=r;PERS.fame+=2;log('🎉 '+x.n+'功績卓著，升任「'+r+'」！名聲+2',true)}else if(!PERS.rankName)PERS.rankName=r}}
-function persGuard(act){if(!PERS)return'本局不是立志模式';const x=O[PERS.who];if(!x||x.dead)return'主角已不在人世';if(over)return'天下已定，此生功名就此定格';if(act&&PERS.acted)return'本月已行動——點「結束本月」讓世界推進';return''}
+function persGuard(act){if(!PERS)return'本局不是立志模式';const x=O[PERS.who];if(!x||x.dead)return'主角已不在人世';if(over)return'天下已定，此生功名就此定格';if(PERS.ended)return'已功成身退——此生就此定格';if(act&&PERS.acted)return'本月已行動——點「結束本月」讓世界推進';return''}
 function persTrain(sk){const g=persGuard(true);if(g)return g;if(!SKN[sk])return'技能不合法';const x=O[PERS.who],st=SKSTAT[sk];
 const teachers=O.filter(o=>o!==x&&o.c===x.c&&!o.dead&&o.cap===undefined);
 const best=teachers.length?teachers.reduce((a,b)=>b[st]>a[st]?b:a):null;
@@ -610,7 +610,7 @@ const STORY=[
 {t:'出山，輔佐劉備興漢',fx:{serve:1,merit:50,fame:10,bondName:['劉備',25],msg:'你羽扇一指，荊益兩州、孫劉聯盟，盡在一篇隆中對裡。自此臥龍出山，天下棋局為之一變。'}},
 {t:'再觀望些時日',fx:{fame:3,msg:'你婉言再思。劉備也不強求，只說茅廬之門，他隨時再叩。村老都道你清高——清高，有時也是名聲。'}}]},
 {k:'qianli',who:'關羽',y0:200,fac:0,city:null,t:'掛印封金 · 千里走單騎',x:'兄長劉備的消息終於到了——人在袁紹軍中。曹公待你不薄：上馬金、下馬銀，封漢壽亭侯。可是結義那日的誓言，比金印重。你望著庫房裡封存的賞賜，做出了決定。',opts:[
-{t:'掛印封金，護嫂尋兄',fx:{serve:-2,fame:18,bondName:['劉備',40],msg:'你封金掛印，只帶青龍刀與赤兔馬，護著二位皇嫂出許都。過五關、斬六將——「義絕」的名聲，自此壓過了你的武名。'}},
+{t:'掛印封金，護嫂尋兄',fx:{serve:-1,fame:18,bondName:['劉備',40],msg:'你封金掛印，只帶青龍刀與赤兔馬，護著二位皇嫂出許都。過五關、斬六將——「義絕」的名聲，自此壓過了你的武名。'}},
 {t:'先斬顏良文丑，報曹公之恩再走',fx:{check:{stat:'war',base:.6,per:160},ok:{merit:70,fame:12,msg:'白馬坡前，你策馬直取顏良首級，又於延津斬文丑。恩已報，義已全——走，也走得堂堂正正。'},fail:{fame:6,merit:30,msg:'你連番衝陣，雖未取上將首級，曹營上下無不歎服。恩義兩字，你都盡力了。'}}}]},
 {k:'langgu',who:'司馬懿',y0:208,fac:0,city:null,t:'三馬同槽 · 鷹視狼顧',x:'傳聞曹公夢見三馬同槽，又見你有狼顧之相，召長子曹丕密語：「司馬懿非人臣也，必預汝家事。」消息輾轉傳到你耳中時，夜已深了。燈花爆響——這一步棋，走錯就是滅族。',opts:[
 {t:'韜光養晦，事丕以忠',fx:{fame:-3,merit:60,xp:['zhi',25],msg:'你愈發恭謹，於曹丕鞍前馬後，滴水不漏。鋒芒收進鞘裡的那一天，你讀懂了比兵法更深的東西：等。'}},
@@ -640,7 +640,7 @@ if(f.gold)PERS.gold=Math.max(0,PERS.gold+f.gold);
 if(f.merit)persMerit(f.merit);
 if(f.xp){const ups=persXP(f.xp[0],f.xp[1]);if(ups.length)out.push(ups.join('、'))}
 if(f.bondName){const t=O.find(o=>o.n===f.bondName[0]);if(t){const ti=O.indexOf(t);PERS.bond[ti]=Math.min(100,(PERS.bond[ti]||0)+f.bondName[1])}}
-if(f.serve!==undefined){x.o=f.serve;if(f.serve>=0){x.loy=75;PERS.rankName=persRank()}}};
+if(f.serve!==undefined){const sv=Math.max(-1,f.serve);if(sv<0||alive(sv)){x.o=sv;if(sv>=0){x.loy=75;PERS.rankName=persRank()}}}};
 if(fx.check){const st=fx.check.stat==='war'?x.war:fx.check.stat==='int'?x.int:x.pol;const p=fx.check.base+(st-60)/fx.check.per;
 if(R()<p){doFx(fx.ok);return fx.ok.msg}doFx(fx.fail);return fx.fail.msg}
 doFx(fx);return fx.msg||''}
@@ -674,7 +674,7 @@ if(!cand.length)return;const a=rnd(cand),b=rnd(cand);const sum=c=>c.x.war+c.x.in
 // ===== 結局評定 =====
 function persEnding(reason){persNorm();const x=O[PERS.who];const ri=persRankIdx(),st=(PERS.storyDone||[]).length;
 let title;
-if(reason==='unify'&&x.o>=0&&F[x.o]&&countF(x.o)>=C.length&&ri>=5)title='開國功臣';
+if(reason==='unify'&&x.o>=0&&F[x.o]&&C.every(c=>c.o===x.o)&&ri>=5)title='開國功臣';
 else if(PERS.merit>=1600&&PERS.fame>=70)title='一代名將';
 else if((PERS.profit||0)>=3000||PERS.gold>=2500)title='富甲一方';
 else if(ri>=8)title='國之棟樑';
@@ -703,7 +703,7 @@ function persoOf(f){const L=lord[f];return(L>=0&&O[L]&&LORD_PERSO[O[L].n])||PERS
 function openBio(){let h='<h3>📜 武將列傳</h3><div style="max-width:620px;line-height:2">';
 const grp=(t,arr)=>{if(arr.length)h+='<b>'+t+'</b>：'+arr.map(i=>'<button onclick="bioOf('+i+')">'+O[i].n+(O[i].dead?' ✝':'')+'</button>').join(' ')+'<br>'};
 grp('魏',O.map((x,i)=>i).filter(i=>O[i].o===0));grp('蜀',O.map((x,i)=>i).filter(i=>O[i].o===1));grp('吳',O.map((x,i)=>i).filter(i=>O[i].o===2));
-grp('群雄',O.map((x,i)=>i).filter(i=>O[i].o===3));grp('在野',O.map((x,i)=>i).filter(i=>O[i].o===-1&&!O[i].dead));
+grp('群雄',O.map((x,i)=>i).filter(i=>O[i].o===3));grp('在野',O.map((x,i)=>i).filter(i=>O[i].o===-1));
 h+='</div><button onclick="closeModal()">關閉</button>';showModal(h)}
 function bioOf(i){const x=O[i];let h='<h3>📜 '+x.n+' 傳</h3><div style="max-width:560px;line-height:2">';
 h+='武 '+x.war+' ・ 智 '+x.int+' ・ 政 '+x.pol+(x.tr?' ・ 特技「'+x.tr+'」':'')+(x.birth?' ・ 年 '+(year-x.birth)+' 歲':'')+'<br>';
